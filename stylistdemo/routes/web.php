@@ -1,44 +1,72 @@
 <?php
 
+use App\Http\Controllers\StylistController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\LoginController;      // Use statement for the new controller
-use App\Http\Controllers\Auth\RegisterController;  // Use statement for the new controller
-use App\Http\Controllers\HomeController; // Example for home page
-// Add use statements for your chat/image recognition controllers here
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\HomeController;
+// --- Add use statements for new controllers as needed ---
+// use App\Http\Controllers\UserProfileController;
+// use App\Http\Controllers\PersonaController;
+// use App\Http\Controllers\StylistController;
 
 /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
+| ...
 */
 
-// Home page (example)
-Route::get('/', [HomeController::class, 'index'])->name('home'); // Or just return view(...)
+// --- Publicly Accessible Routes ---
 
-// --- Authentication Routes ---
+// Home page
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
-// Login Routes
-Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('login', [LoginController::class, 'login']);
-Route::post('logout', [LoginController::class, 'logout'])->name('logout');
+// **Stylist App Page (Visible to guests and logged-in users)**
+// **THIS ROUTE IS OUTSIDE THE 'auth' MIDDLEWARE GROUP**
+Route::get('/stylist', [StylistController::class, 'index'])->name('stylist');
 
-// Registration Routes
-Route::get('register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-Route::post('register', [RegisterController::class, 'register']);
+// --- Authentication Flow Routes ---
 
-// Password Reset Routes... (if needed, add them here)
+// Login Routes (Guests Only)
+Route::middleware('guest')->group(function () {
+    Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('login', [LoginController::class, 'login']);
 
-// --- Protected Routes ---
-Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', function () { // Dashboard or other landing page after login
-        return view('dashboard'); // Assumes dashboard.blade.php exists
-    })->name('dashboard');
+    // Registration Routes (Guests Only)
+    Route::get('register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('register', [RegisterController::class, 'register']);
 
-    // Place your chat and image recognition routes here
-    // e.g., Route::get('/chat', [ChatController::class, 'show'])->name('chat.show');
-    // e.g., Route::post('/chat', [ChatController::class, 'sendMessage'])->name('chat.send');
+    // Password Reset Routes... (if implemented)
 });
 
-// Make sure to remove the old routes pointing to your custom AuthController!
-// The Route::get('/user', ...) is likely also unnecessary,
-// you can access the logged-in user in views via Auth::user().
+
+// --- Protected Routes (Require Authentication) ---
+// **ROUTES INSIDE THIS GROUP REQUIRE THE USER TO BE LOGGED IN**
+Route::middleware(['auth'])->group(function () {
+
+    // Logout Route (Authenticated Only)
+    Route::post('logout', [LoginController::class, 'logout'])->name('logout');
+
+    // Dashboard Route
+    Route::get('/dashboard', function () {
+        return view('dashboard');
+    })->name('dashboard');
+
+    // --- Routes for Admin Panel Actions (Backend logic required!) ---
+
+    // Route to save user profile settings
+    // Route::post('/profile/update', [UserProfileController::class, 'update'])->name('profile.update');
+
+    // Route to save the selected persona
+    // Route::post('/persona/select', [PersonaController::class, 'select'])->name('persona.select');
+
+
+    // --- Route for Stylist Image Upload (Backend logic required!) ---
+    // **THIS ROUTE IS PROTECTED, ONLY AUTHENTICATED USERS CAN POST HERE**
+    // Route::post('/stylist/image-upload', [StylistController::class, 'uploadImage'])->name('stylist.image.upload');
+
+
+    // --- Add other authenticated user routes here ---
+
+});

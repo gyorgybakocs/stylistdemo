@@ -6,23 +6,38 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
+            {{-- Main navigation links on the left --}}
             <ul class="navbar-nav me-auto">
                 <x-nav-link route="home">Home</x-nav-link>
+                {{-- <<< ADDED STYLIST APP LINK HERE >>> --}}
+                <x-nav-link route="stylist">Stylist App</x-nav-link>
             </ul>
+
+            {{-- Auth links on the right --}}
             <ul class="navbar-nav">
                 @guest
-                    <x-nav-link route="login">Bejelentkezés</x-nav-link>
+                    {{-- Show Login link for guests --}}
+                    <x-nav-link route="login">Login</x-nav-link> {{-- <<< CHANGED TEXT TO ENGLISH --}}
+                    {{-- You can uncomment this if you want a Register link too --}}
+                    {{-- <x-nav-link route="register">Register</x-nav-link> --}}
                 @else
+                    {{-- Show user dropdown for logged-in users --}}
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button"
                            data-bs-toggle="dropdown" aria-expanded="false">
-                            {{ Auth::user()->name }}
+                            {{ Auth::user()->name }} {{-- Display user's name --}}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                            {{-- Optional: Link to Dashboard --}}
+                            {{-- Uncomment if you want a Dashboard link in the dropdown
+                            <li><a class="dropdown-item" href="{{ route('dashboard') }}">Dashboard</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            --}}
+                            {{-- Logout Form --}}
                             <li>
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
-                                    <button type="submit" class="dropdown-item">Kijelentkezés</button>
+                                    <button type="submit" class="dropdown-item">Logout</button> {{-- <<< CHANGED TEXT TO ENGLISH --}}
                                 </form>
                             </li>
                         </ul>
