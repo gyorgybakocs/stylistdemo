@@ -1,0 +1,42 @@
+services:
+  postgres-db-sd:
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
+      args:
+        IMG_PREFIX: stylistdemo
+    image: stylistdemo-postgres-db-sd
+    container_name: postgres-db-build
+    env_file:
+      - .env
+    volumes:
+      - postgres-sd-data:/var/lib/postgresql/data
+
+  pgadmin-sd:
+    build:
+      context: .
+      dockerfile: docker/pgadmin/Dockerfile
+      args:
+        IMG_PREFIX: stylistdemo
+    image: stylistdemo-pgadmin-sd
+    container_name: pgadmin-build
+    env_file:
+      - .env
+
+  laravel-sd:
+    build:
+      context: .
+      dockerfile: docker/laravel/Dockerfile
+      args:
+        IMG_PREFIX: stylistdemo
+    image: stylistdemo-laravel-sd
+    container_name: laravel-build
+    env_file:
+      - .env
+    volumes:
+      - ../Laravel:/var/www/html
+
+volumes:
+  postgres-sd-data:
+    name: postgres-sd-data
+    driver: local

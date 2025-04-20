@@ -1,0 +1,38 @@
+services:
+  postgres-db-${IMG_POSTFIX}:
+    image: ${POSTGRES_IMAGE}
+    container_name: ${POSTGRES_HOST}
+    env_file:
+      - .env
+    ports:
+      - ${POSTGRES_PORT}:5432
+    volumes:
+      - postgres-${IMG_POSTFIX}-data:/var/lib/postgresql/data:rw
+    networks:
+      sg_net_int:
+        ipv4_address: ${POSTGRES_INTERNAL}
+
+  laravel-${IMG_POSTFIX}:
+    image: ${LARAVEL_IMAGE}
+    container_name: ${LARAVEL_HOST}
+    volumes:
+      - ../${IMG_PREFIX}:/var/www/html
+      - ./docker/secrets:/secrets
+    command: ["/usr/local/bin/install_laravel.sh"]
+    depends_on:
+      - postgres-db-${IMG_POSTFIX}
+    networks:
+      sg_net_int:
+        ipv4_address: ${LARAVEL_INTERNAL}
+
+networks:
+  sg_net_int:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${INTERNAL_SUBNET}
+
+volumes:
+  postgres-${IMG_POSTFIX}-data:
+    name: postgres-${IMG_POSTFIX}-data
+    driver: local

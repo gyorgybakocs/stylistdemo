@@ -1,0 +1,3 @@
+ARG IMG_PREFIX
+FROM ${IMG_PREFIX}/postgres-${IMG_PREFIX}:latest
+
