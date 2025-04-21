@@ -21,6 +21,9 @@ use App\Http\Controllers\HomeController;
 
 // Home page
 Route::get('/', [HomeController::class, 'index'])->name('home');
+// **Stylist App Page (Visible to guests and logged-in users)**
+// **THIS ROUTE IS OUTSIDE THE 'auth' MIDDLEWARE GROUP**
+Route::get('/stylist', [StylistController::class, 'index'])->name('stylist');
 
 // --- Authentication Flow Routes ---
 

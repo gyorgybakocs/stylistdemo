@@ -1,6 +1,9 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+<nav class="navbar navbar-expand-lg navbar-light bg-light">
     <div class="container">
-        <a class="navbar-brand" href="{{ route('home') }}">{{ config('app.name', 'Laravel') }}</a>
+        <a class="navbar-brand" href="{{ route('home') }}">
+            <img src="/images/scai100.png" alt="" height="30" class="d-inline-block align-text-middle">
+            {{ config('app.name', 'Laravel') }}
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                 aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
@@ -9,6 +12,7 @@
             {{-- Main navigation links on the left --}}
             <ul class="navbar-nav me-auto">
                 <x-nav-link route="home">Home</x-nav-link>
+                <x-nav-link route="stylist">Stylist App</x-nav-link>
             </ul>
 
             {{-- Auth links on the right --}}
