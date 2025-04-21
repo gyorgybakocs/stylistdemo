@@ -1,8 +1,31 @@
 {{-- Use your standard layout component --}}
 <x-layout title="Stylist AI App">
+    {{-- Trigger Button for Admin Panel (Fixed Top Left) --}}
+    @auth
+        {{-- This button uses fixed positioning to stay in the top-left corner --}}
+        {{-- The 'top' and 'left' values might need slight adjustment based on your navbar height --}}
+        <button class="admin-btn btn btn-outline-secondary btn-lg" {{-- Button style --}}
+                type="button"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#"
+                aria-controls=""
+                >
+            <i class="bi bi-sliders"></i> {{-- Icon only --}}
+        </button>
+
+        {{-- The Offcanvas Admin Panel Component itself MUST also be present --}}
+        {{--<x-admin-panel />--}}
+    @endauth
+
     {{-- Main Content Area (Chat and Image Upload) --}}
-    <div class="row">
-        THIS IS THE CHAT PAGE
+    <div class="row wtf">
+        <div class="col-lg-2">
+
+        </div>
+        {{-- Chat Area --}}
+        <div class="col-lg-8">
+            <x-chat.chat />
+        </div>
     </div>
 
 </x-layout> {{-- Correct closing tag --}}
