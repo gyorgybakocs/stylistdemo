@@ -10,7 +10,7 @@ services:
     volumes:
       - postgres-${IMG_POSTFIX}-data:/var/lib/postgresql/data:rw
     networks:
-      sg_net_int:
+      ${IMG_POSTFIX}_net_int:
         ipv4_address: ${POSTGRES_INTERNAL}
 
   pgadmin-${IMG_POSTFIX}:
@@ -21,7 +21,7 @@ services:
     ports:
       - ${PGADMIN_PORT}:80
     networks:
-      sg_net_int:
+      ${IMG_POSTFIX}_net_int:
         ipv4_address: ${PGADMIN_INTERNAL}
 
   laravel-${IMG_POSTFIX}:
@@ -39,16 +39,16 @@ services:
       - postgres-db-${IMG_POSTFIX}
     command: ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
     networks:
-      sg_net_int:
+      ${IMG_POSTFIX}_net_int:
         ipv4_address: ${LARAVEL_INTERNAL}
 
 networks:
-  sg_net_int:
+  ${IMG_POSTFIX}_net_int:
     driver: bridge
     ipam:
       config:
         - subnet: ${INTERNAL_SUBNET}
-  sg_net_ext:
+  ${IMG_POSTFIX}_net_ext:
     driver: bridge
     ipam:
       config:
@@ -57,4 +57,7 @@ networks:
 volumes:
   postgres-${IMG_POSTFIX}-data:
     name: postgres-${IMG_POSTFIX}-data
+    driver: local
+  langflow-${IMG_POSTFIX}-data:
+    name: langflow-${IMG_POSTFIX}-data
     driver: local

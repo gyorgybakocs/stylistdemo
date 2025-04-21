@@ -1,14 +1,14 @@
-<x-layout title="Főoldal">
-    <x-card title="Üdvözöljük!">
-        <h2 class="mb-4">Főoldal</h2>
-        <p class="lead">Ez a projekt főoldala, ami mindenki számára elérhető.</p>
+<x-layout title="Home Page">
+    <x-card title="Welcome!">
+        <h2 class="mb-4">Home Page</h2>
+        <p class="lead">This is the main page of the site. It is available for everyone.</p>
 
         <div class="mt-4">
             @guest
-                <p>A védett tartalomhoz <a href="{{ route('login') }}" class="btn btn-primary">jelentkezzen be</a>.</p>
+                <p>Please <a href="{{ route('login') }}" class="btn-primary">login</a> if you want to see the protected content.</p>
             @else
                 <div class="alert alert-success">
-                    Üdvözlünk, {{ Auth::user()->name }}! Sikeresen be vagy jelentkezve.
+                    Welcome, {{ Auth::user()->name }}! You are now logged in.
                 </div>
             @endguest
         </div>

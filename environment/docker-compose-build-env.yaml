@@ -40,3 +40,6 @@ volumes:
   postgres-${IMG_POSTFIX}-data:
     name: postgres-${IMG_POSTFIX}-data
     driver: local
+  langflow-${IMG_POSTFIX}-data:
+    name: langflow-${IMG_POSTFIX}-data
+    driver: local

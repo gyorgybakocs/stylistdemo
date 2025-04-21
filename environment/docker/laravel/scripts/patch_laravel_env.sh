@@ -32,6 +32,16 @@ quote_if_needed() {
     fi
 }
 
+patch_main() {
+    echo "Patching Main variables in .env..."
+    {
+        echo "APP_NAME=$(quote_if_needed "$APP_NAME")"
+        echo "APP_ENV=$APP_ENV"
+        echo "APP_URL=$APP_URL"
+        echo ""
+    } >> "$LARAVEL_ENV_FILE"
+}
+
 patch_log() {
     echo "Patching Log settings in .env..."
     sed -i '/^LOG_/d' "$LARAVEL_ENV_FILE"
@@ -69,6 +79,9 @@ patch_test_user() {
 }
 
 case "$MODE" in
+    main)
+        patch_main
+        ;;
     log)
         patch_log
         ;;
@@ -79,12 +92,13 @@ case "$MODE" in
         patch_test_user
         ;;
     all)
+        patch_main
         patch_log
         patch_db
         patch_test_user
         ;;
     *)
-        echo "Usage: $0 [log|db|user|all]"
+        echo "Usage: $0 [main|log|db|user|all]"
         exit 1
         ;;
 esac

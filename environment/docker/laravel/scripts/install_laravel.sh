@@ -5,6 +5,7 @@ composer create-project --prefer-dist laravel/laravel .
 
 [ -f .env ] || cp .env.example .env
 
+patch_laravel_env.sh  main
 patch_laravel_env.sh  db
 patch_laravel_env.sh user
 patch_laravel_env.sh log

@@ -40,3 +40,6 @@ volumes:
   postgres-sd-data:
     name: postgres-sd-data
     driver: local
+  langflow-sd-data:
+    name: langflow-sd-data
+    driver: local

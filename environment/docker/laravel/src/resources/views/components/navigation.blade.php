@@ -9,17 +9,15 @@
             {{-- Main navigation links on the left --}}
             <ul class="navbar-nav me-auto">
                 <x-nav-link route="home">Home</x-nav-link>
-                {{-- <<< ADDED STYLIST APP LINK HERE >>> --}}
-                <x-nav-link route="stylist">Stylist App</x-nav-link>
             </ul>
 
             {{-- Auth links on the right --}}
             <ul class="navbar-nav">
                 @guest
                     {{-- Show Login link for guests --}}
-                    <x-nav-link route="login">Login</x-nav-link> {{-- <<< CHANGED TEXT TO ENGLISH --}}
+                    <x-nav-link route="login">Login</x-nav-link>
                     {{-- You can uncomment this if you want a Register link too --}}
-                    {{-- <x-nav-link route="register">Register</x-nav-link> --}}
+                    <x-nav-link route="register">Register</x-nav-link>
                 @else
                     {{-- Show user dropdown for logged-in users --}}
                     <li class="nav-item dropdown">

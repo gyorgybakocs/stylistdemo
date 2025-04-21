@@ -10,7 +10,7 @@ services:
     volumes:
       - postgres-sd-data:/var/lib/postgresql/data:rw
     networks:
-      sg_net_int:
+      sd_net_int:
         ipv4_address: 10.0.33.100
 
   pgadmin-sd:
@@ -21,7 +21,7 @@ services:
     ports:
       - 8888:80
     networks:
-      sg_net_int:
+      sd_net_int:
         ipv4_address: 10.0.33.101
 
   laravel-sd:
@@ -39,16 +39,16 @@ services:
       - postgres-db-sd
     command: ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
     networks:
-      sg_net_int:
+      sd_net_int:
         ipv4_address: 10.0.33.102
 
 networks:
-  sg_net_int:
+  sd_net_int:
     driver: bridge
     ipam:
       config:
         - subnet: 10.0.33.0/24
-  sg_net_ext:
+  sd_net_ext:
     driver: bridge
     ipam:
       config:
@@ -57,4 +57,7 @@ networks:
 volumes:
   postgres-sd-data:
     name: postgres-sd-data
+    driver: local
+  langflow-sd-data:
+    name: langflow-sd-data
     driver: local

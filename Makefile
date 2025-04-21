@@ -6,6 +6,9 @@ CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_
 VOLUME_NAMES=postgres-${IMG_POSTFIX}-data
 IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest
 
+#################################################################################################################
+############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
+#################################################################################################################
 pre_build:
 	docker pull php:fpm
 	echo "FROM php:fpm" | docker build -t ${IMG_PREFIX}/php-${IMG_PREFIX}:latest -f - .
@@ -21,6 +24,9 @@ pre_build:
 
 	@echo "All base images created successfully."
 
+#################################################################################################################
+############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
+#################################################################################################################
 # clearing
 stop_containers:
 	@echo "----------------- Stop all containers -------------------"
@@ -40,6 +46,10 @@ prune_builders:
 
 clear: stop_containers remove_containers remove_volumes remove_images prune_builders
 
+#################################################################################################################
+############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
+#################################################################################################################
+# env vars into the yamls
 build_yaml:
 	@echo "----------------- Building yaml files -------------------"
 	set -a; source environment/.env; set +a; \
@@ -47,6 +57,9 @@ build_yaml:
 	envsubst < environment/docker-compose-ci-env.yaml > environment/docker-compose-ci.yaml && \
 	envsubst < environment/docker-compose-env.yaml > environment/docker-compose.yaml
 
+#################################################################################################################
+############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
+#################################################################################################################
 # building
 build_postgres:
 	@echo "----------------- Building Postgres image -------------------"
@@ -59,7 +72,11 @@ build_laravel:
 	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build.yaml build laravel-${IMG_POSTFIX} --no-cache
 
 build: clear build_yaml build_postgres build_pgadmin build_laravel
-provision: build install
+
+#################################################################################################################
+############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
+#################################################################################################################
+# create the "main" Laravel system with basic auth
 install:
 	@echo "----------------- Install Laravel and Nuxt -------------------"
 	rm -rf ${IMG_PREFIX}/*
@@ -71,6 +88,11 @@ install:
 	@echo "----------------- Stopping and removing containers -------------------"
 	docker compose --env-file environment/.env -f environment/docker-compose-ci.yaml down
 
+provision: build install
+
+#----------------------------------------------------------------------------------------------------------------#
+#----------------------------------------- YOU CAN USE THEM ANYTIME ---------------------------------------------#
+#----------------------------------------------------------------------------------------------------------------#
 # managing
 up:
 	@echo "----------------- Starting Docker containers -------------------"
@@ -91,6 +113,7 @@ logs:
 	@echo "----------------- Following Docker logs -------------------"
 	docker compose logs -f
 
+# testing the system
 test_laravel:
 	@echo "----------------- Accessing Laravel application -------------------"
 	@echo "Opening Laravel application in the default browser..."
@@ -107,23 +130,16 @@ test_laravel:
 	@echo "You can access Laravel at http://localhost:8000"
 	@docker exec -it laravel-${IMG_POSTFIX} php artisan route:list
 
+# running the system on local
 local_serve:
 	@echo "----------------- Starting Laravel development server -------------------"
 	@echo "Starting Laravel development server at http://localhost:8000"
 	docker exec -it laravel-${IMG_POSTFIX} php artisan serve --host=${LARAVEL_INTERNAL} --port=8000
 
-# Laravel specific commands
-laravel_install:
-	@echo "----------------- Installing Laravel -------------------"
-	docker exec -it laravel-${IMG_POSTFIX} composer create-project --prefer-dist laravel/laravel .
-
+# Laravel specific commands (you can run them in the docker instance, too)
 laravel_migrate:
 	@echo "----------------- Running Laravel migrations -------------------"
 	docker exec -it laravel-${IMG_POSTFIX} php artisan migrate
-
-laravel_seed:
-	@echo "----------------- Running Laravel seeders -------------------"
-	docker exec -it laravel-${IMG_POSTFIX} php artisan db:seed
 
 laravel_routes:
 	@echo "----------------- Listing Laravel routes -------------------"
