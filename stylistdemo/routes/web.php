@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\PersonaSettingsController;
 use App\Http\Controllers\StylistController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('persona-settings.storeOrUpdate');
 
     Route::post('/persona/select', [StylistController::class, 'selectPersona'])->name('persona.select');
+
+    Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
 
     // --- Routes for Admin Panel Actions (Backend logic required!) ---
 

@@ -34,6 +34,7 @@ quote_if_needed() {
 
 patch_main() {
     echo "Patching Main variables in .env..."
+    sed -i '/^APP_NAME=/d;/^APP_ENV=/d;/^APP_URL=/d' "$LARAVEL_ENV_FILE"
     {
         echo "APP_NAME=$(quote_if_needed "$APP_NAME")"
         echo "APP_ENV=$APP_ENV"

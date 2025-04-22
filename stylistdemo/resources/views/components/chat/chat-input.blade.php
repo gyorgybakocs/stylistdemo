@@ -25,9 +25,12 @@
 
     <input type="file" accept="image/*" id="image-input" style="display: none;">
 
-    <button class="chat-btn chat-btn-right" type="button">
+    <button class="chat-btn chat-btn-right" type="button"
+            onclick="sendMessage()">
         <i class="bi bi-send"></i>
     </button>
 </div>
 
-<script src="{{ asset('js/img_upload.js') }}"></script>
+<script src="{{ asset('js/img_upload.js') }}" defer></script>
+<script src="{{ asset('js/chat.js') }}" defer></script>
+
