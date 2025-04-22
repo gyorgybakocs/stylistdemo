@@ -103,3 +103,12 @@
     padding: 0.5rem 0.8rem;
     border-radius: 0 var(--bs-border-radius-lg) var(--bs-border-radius-lg) 0;
 }
+
+#adminPanel {
+    --bs-offcanvas-width: 600px;
+}
+
+.input-group-text {
+    min-width: 120px;
+    justify-content: flex-start;
+}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PersonaSettingsController;
 use App\Http\Controllers\StylistController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
@@ -51,6 +52,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
+
+    // Route to save user persona settings (LLM fine-tuning info)
+    Route::post('/persona-settings', [PersonaSettingsController::class, 'storeOrUpdate'])
+        ->name('persona-settings.storeOrUpdate');
+
+    Route::post('/persona/select', [StylistController::class, 'selectPersona'])->name('persona.select');
 
     // --- Routes for Admin Panel Actions (Backend logic required!) ---
 

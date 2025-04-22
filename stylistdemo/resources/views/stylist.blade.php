@@ -7,14 +7,14 @@
         <button class="admin-btn btn btn-outline-secondary btn-lg" {{-- Button style --}}
                 type="button"
                 data-bs-toggle="offcanvas"
-                data-bs-target="#"
-                aria-controls=""
+                data-bs-target="#adminPanel"
+                aria-controls="adminPanel"
                 >
             <i class="bi bi-sliders"></i> {{-- Icon only --}}
         </button>
 
         {{-- The Offcanvas Admin Panel Component itself MUST also be present --}}
-        {{--<x-admin-panel />--}}
+        <x-admin-panel />
     @endauth
 
     {{-- Main Content Area (Chat and Image Upload) --}}

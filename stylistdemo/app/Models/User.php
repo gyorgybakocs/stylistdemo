@@ -45,4 +45,9 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function personaSettings()
+    {
+        return $this->hasOne(PersonaSetting::class);
+    }
 }
