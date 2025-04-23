@@ -1,6 +1,8 @@
 #!/bin/bash
 set -e
 
+PRE_BUILD=$1
+
 printf "===========================================================\n"
 printf "====== Deploy Laravel-NGINX-PostgresDB on production ======\n"
 printf "===========================================================\n\n"
@@ -11,8 +13,10 @@ git pull origin master
 printf "====== UPDATE environment/.env ======\n"
 make ENV=prod init
 
-printf "\n====== pull images fron docker.io ======\n"
-make ENV=prod pre_build
+if [ "$PRE_BUILD" = true ]; then
+  printf "\n====== pull images fron docker.io ======\n"
+  make ENV=prod pre_build
+fi
 
 printf "\n====== Cleaning ======\n"
 make ENV=prod clear
@@ -27,7 +31,7 @@ printf "\n====== UPDATE Laravel .env ======\n"
 cp stylistdemo/.env-prod stylistdemo/.env
 
 printf "\n====== START containers ======\n"
-make ENV=prod up
+make ENV=prod upd
 
 printf "\n====== Run Laravel migrations ======\n"
 make ENV=prod laravel_migrate
