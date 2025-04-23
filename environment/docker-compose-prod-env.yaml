@@ -24,6 +24,7 @@ services:
       - .env
     ports:
       - 8000:8000
+      - 9000:9000
     depends_on:
       - postgres-db-${IMG_POSTFIX}
     command: ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
