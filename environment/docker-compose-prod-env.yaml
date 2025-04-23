@@ -43,7 +43,7 @@ services:
     depends_on:
       - laravel-${IMG_POSTFIX}
     networks:
-      sg_net_int:
+      ${IMG_POSTFIX}_net_int:
         ipv4_address: ${NGINX_INTERNAL}
 
 networks:
