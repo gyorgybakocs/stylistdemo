@@ -5,9 +5,9 @@ RUN apk update && apk add --no-cache \
     bash \
     openssl
 
-COPY docker/Nginx/includes/ /etc/nginx/includes/
-COPY docker/Nginx/conf.d/ /etc/nginx/conf.d/
-COPY docker/Nginx/conf/ /etc/nginx/
+COPY docker/nginx/includes/ /etc/nginx/includes/
+COPY docker/nginx/conf.d/ /etc/nginx/conf.d/
+COPY docker/nginx/conf/ /etc/nginx/
 
 RUN set -x ; \
   addgroup -g 82 -S www-data ; \
