@@ -164,7 +164,7 @@ composer:
 
 laravel_migrate:
 	@echo "----------------- Running Laravel migrations -------------------"
-	docker exec -it laravel-${IMG_POSTFIX} php artisan migrate
+	docker exec -it laravel-${IMG_POSTFIX} php artisan migrate --force
 
 laravel_routes:
 	@echo "----------------- Listing Laravel routes -------------------"
