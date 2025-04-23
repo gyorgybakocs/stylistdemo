@@ -236,12 +236,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/gyorgybakocs/deepseek-php-client.git",
-                "reference": "d990043051a12b1f5089dabf0d7550043963e0eb"
+                "reference": "83c00e43cdd39f377e3fa0a6f7463c61d5fd8b7d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/gyorgybakocs/deepseek-php-client/zipball/d990043051a12b1f5089dabf0d7550043963e0eb",
-                "reference": "d990043051a12b1f5089dabf0d7550043963e0eb",
+                "url": "https://api.github.com/repos/gyorgybakocs/deepseek-php-client/zipball/83c00e43cdd39f377e3fa0a6f7463c61d5fd8b7d",
+                "reference": "83c00e43cdd39f377e3fa0a6f7463c61d5fd8b7d",
                 "shasum": ""
             },
             "require": {
@@ -356,7 +356,7 @@
             "support": {
                 "source": "https://github.com/gyorgybakocs/deepseek-php-client/tree/master"
             },
-            "time": "2025-04-22T21:27:02+00:00"
+            "time": "2025-04-23T09:26:54+00:00"
         },
         {
             "name": "dflydev/dot-access-data",

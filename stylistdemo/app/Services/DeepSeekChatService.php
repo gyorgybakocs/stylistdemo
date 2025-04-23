@@ -46,12 +46,16 @@ class DeepSeekChatService
     {
         $this->userSettings =null;
         $currentUser = $user ?? Auth::user(); // Get current user
+        $this->personaInstructions = Config::get('personas.guest.instructions');
+        $personaKey = 'guest';
+
         if ($currentUser) {
             $this->userSettings = PersonaSetting::where('user_id', $currentUser->id)->first();
+
+            $personaKey = session('chat_persona', 'default');
+            $personaConfig = Config::get("personas.{$personaKey}");
+            $this->personaInstructions = $personaConfig['instructions'] ?? Config::get('personas.default.instructions');
         }
-        $personaKey = session('chat_persona', 'default');
-        $personaConfig = Config::get("personas.{$personaKey}");
-        $this->personaInstructions = $personaConfig['instructions'] ?? Config::get('personas.default.instructions');
 
         // Build system message content
         $systemMessageContent = $this->buildSystemMessage();
@@ -210,6 +214,7 @@ class DeepSeekChatService
         } else {
             $systemMessageContent .= "\n\n(User preferences not set yet.)";
         }
+        \Log::debug('systemMessageContent ---------------------------> ', [$systemMessageContent]);
         return $systemMessageContent;
     }
 }

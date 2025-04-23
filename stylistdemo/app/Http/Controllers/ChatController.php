@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\DeepSeekChatService;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,11 @@ class ChatController extends Controller
      */
     public function handleRequest(Request $request): StreamedResponse|JsonResponse
     {
-        $this->chatPersonaName = Session::get('chat_persona_name', 'General Assistant');
+        $currentUser = Auth::user();
+        $this->chatPersonaName = config('personas.guest.name', 'Style Assistant');
+        if ($currentUser) {
+            $this->chatPersonaName = Session::get('chat_persona_name', 'General Assistant');
+        }
         $userMessage = $request->isMethod('get') ? $request->query('message') : $request->input('message');
         $validatedData = validator(['message' => $userMessage], [
             'message' => 'required|string|max:4096',
