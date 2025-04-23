@@ -41,5 +41,10 @@ return [
     |
     */
     'timeout' => env('DEEPSEEK_API_TIMEOUT', (int) DefaultConfigs::TIMEOUT->value),
-
+    /*
+    |--------------------------------------------------------------------------
+    | Client method
+    |--------------------------------------------------------------------------
+    */
+    'streaming_enabled' => env('DEEPSEEK_STREAMING', false)
 ];

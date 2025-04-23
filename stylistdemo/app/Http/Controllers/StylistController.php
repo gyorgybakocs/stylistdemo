@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Session;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 
@@ -14,16 +15,25 @@ class StylistController extends Controller
      */
     public function index(): View
     {
-        return view('stylist');
+        $activePersonaKey = Session::get('chat_persona', 'default');
+        $settings = null;
+
+        return view('stylist',  [
+            'activePersonaKey' => $activePersonaKey,
+        ]);
     }
 
     public function selectPersona(Request $request)
     {
         $request->validate([
-            'persona' => ['required', 'in:trendy,classic']
+            'persona' => ['required', 'in:default,trendy,classic']
         ]);
 
-        session(['chat_persona' => $request->input('persona')]);
+        $persona = $request->input('persona');
+
+        Session::put('chat_persona', $persona);
+        Session::put('chat_persona_name', config('personas.' . $persona . '.name', 'General Assistant'));
+        Session::remove('chat_history');
 
         return back()->with('success', 'Persona selected.');
     }

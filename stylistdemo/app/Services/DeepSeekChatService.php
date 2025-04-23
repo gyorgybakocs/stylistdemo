@@ -15,6 +15,14 @@ class DeepSeekChatService
 {
     protected DeepSeekClient $deepseek;
     protected string $defaultModel = 'deepseek-chat';
+    /**
+     * @var null
+     */
+    private $userSettings;
+    /**
+     * @var mixed
+     */
+    private $personaInstructions;
 
     /**
      * DeepSeekChatService constructor.
@@ -29,67 +37,129 @@ class DeepSeekChatService
     }
 
     /**
+     * @param string $userMessage
+     * @param array $history
+     * @param User|null $user
+     * @return DeepSeekClient|null
+     */
+    protected function createRequestBuilder(string $userMessage, array $history = [], ?User $user = null): ?DeepSeekClient
+    {
+        $this->userSettings =null;
+        $currentUser = $user ?? Auth::user(); // Get current user
+        if ($currentUser) {
+            $this->userSettings = PersonaSetting::where('user_id', $currentUser->id)->first();
+        }
+        $personaKey = session('chat_persona', 'default');
+        $personaConfig = Config::get("personas.{$personaKey}");
+        $this->personaInstructions = $personaConfig['instructions'] ?? Config::get('personas.default.instructions');
+
+        // Build system message content
+        $systemMessageContent = $this->buildSystemMessage();
+
+        // API Call Setup - Now enabling stream
+        try {
+            \Log::debug('Building stream request for DeepSeek API', ['persona' => $personaKey]);
+
+            // Build the initial request chain, enabling stream
+            $requestBuilder = $this->deepseek
+                ->withModel(env('DEEPSEEK_MODEL', $this->defaultModel))
+                // ->setTemperature(0.7) // Add other parameters if needed
+                ->query($systemMessageContent, 'system');
+
+            // Add history
+            foreach ($history as $entry) { /* ... add history queries ... */
+                if (isset($entry['role']) && isset($entry['content']) /* ... */) {
+                    $requestBuilder = $requestBuilder->query($entry['content'], $entry['role']);
+                }
+            }
+            // Add current user message
+            $requestBuilder = $requestBuilder->query($userMessage, 'user');
+
+            return $requestBuilder;
+        } catch (Exception $e) {
+            // Catch exceptions during the request setup or initiation
+            \Log::error('DeepSeek API request initiation exception: ' . $e->getMessage(), [
+                'exception' => $e,
+                'trace' => $e->getTraceAsString()
+            ]);
+            // Indicate failure
+            return null;
+        }
+    }
+
+    /**
+     * Initiates a streaming request to the DeepSeek Chat API and returns the stream handler.
+     *
+     * @param string $userMessage The current user message.
+     * @param array $history The previous conversation history.
+     * @param User|null $user The current user (optional).
+     */
+    public function getChatCompletionStream(string $userMessage, array $history = [], ?User $user = null)
+    {
+        $requestBuilder = $this->createRequestBuilder($userMessage, $history, $user);
+
+        // API Call Setup - Now enabling stream
+        try {
+            // --- Enable Streaming ---
+            $requestBuilder = $requestBuilder->withStream(true);
+            // Optionally add stream options if the client supports it
+            // $requestBuilder = $requestBuilder->withStreamOptions(['include_usage' => true]);
+
+            $stream = $requestBuilder->stream();
+            \Log::debug('------------------ ', [$stream]);
+            // Check if the returned value is actually iterable
+            if (!is_iterable($stream)) {
+                \Log::error('DeepSeek client did not return an iterable stream.', ['return_type' => gettype($stream)]);
+                // Try to log the response if it's a string or array for debugging
+                if (is_string($stream) || is_array($stream)) {
+                    \Log::error('Non-iterable response received', ['response' => $stream]);
+                }
+                throw new Exception('Streaming failed: Expected an iterable stream from the client.');
+            }
+
+            \Log::debug('DeepSeek stream request initiated successfully.');
+            return $stream;
+
+        } catch (Exception $e) {
+            // Catch exceptions during the request setup or initiation
+            \Log::error('DeepSeek API stream request initiation exception: ' . $e->getMessage(), [
+                'exception' => $e,
+                'trace' => $e->getTraceAsString()
+            ]);
+            // Indicate failure
+            return null;
+        }
+    }
+
+    /**
      * Sends a message to the DeepSeek Chat API and returns the response.
      *
      * @param string $userMessage The current user message.
      * @param array $history The previous conversation history. Format: [['role' => 'user'|'assistant', 'content' => '...'], ...]
      * @param User|null $user The current user (optional, if using Auth::user() directly).
-     * @return string The AI's response or an error message.
+     * @return array The AI's response or an error message.
      */
-    public function getChatCompletion(string $userMessage, array $history = [], ?User $user = null): string
+    public function getChatCompletion(string $userMessage, array $history = [], ?User $user = null): array
     {
-        $currentUser = $user ?? Auth::user(); // Get current user
-
-        if (!$currentUser) {
-            Log::warning('DeepSeekChatService called without authenticated user.');
-            return "Authentication required.";
-        }
-
-        // Get context data
-        $personaKey = session('chat_persona', 'default');
-        $userSettings = PersonaSetting::where('user_id', $currentUser->id)->first();
-        $personaInstructions = Config::get("personas.{$personaKey}.instructions", Config::get('personas.default.instructions'));
-
-        // Build system message content
-        $systemMessageContent = $this->buildSystemMessage($personaInstructions, $userSettings);
+        $requestBuilder = $this->createRequestBuilder($userMessage, $history, $user);
 
         // API Call using the syntax from your example
         try {
-            Log::debug('Building request for DeepSeek API');
-
-            // Build request using chained calls based on your example
-            $requestBuilder = $this->deepseek
-                ->withModel(env('DEEPSEEK_MODEL', $this->defaultModel))
-                // ->setTemperature(0.7) // Example for other parameters
-                // ->setMaxTokens(1024) // Example for other parameters
-                ->query($systemMessageContent, 'system');
-
-            // Add history
-            foreach ($history as $entry) {
-                if (isset($entry['role']) && isset($entry['content']) && in_array($entry['role'], ['user', 'assistant'])) {
-                    $requestBuilder = $requestBuilder->query($entry['content'], $entry['role']);
-                } else {
-                    Log::warning('Invalid history entry skipped:', ['entry' => $entry]);
-                }
-            }
-
-            // Add current user message
-            $requestBuilder = $requestBuilder->query($userMessage, 'user');
-
             // Execute the request - Assuming $responseJsonString contains the JSON STRING '{"id":"...", ...}'
-            $responseJsonString = $requestBuilder->run();
-            Log::debug('Raw response string from DeepSeek client run()', ['response_string' => $responseJsonString]);
+            $responseString = $requestBuilder->run();
+            \Log::debug('Raw response string from DeepSeek client run()', ['response_string' => $responseString]);
 
             // Attempt to decode the JSON STRING into a PHP associative array
-            $responseDecoded = json_decode($responseJsonString, true);
+            $responseDecoded = json_decode($responseString, true);
+            $jsonError = json_last_error();
 
             // Check for JSON decoding errors
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                Log::error('Failed to decode JSON response from DeepSeek.', [
-                    'json_last_error' => json_last_error_msg(),
-                    'response_string' => $responseJsonString
+            if ($jsonError !== JSON_ERROR_NONE) {
+                \Log::error('Failed to decode JSON response from DeepSeek (likely a transport error or non-JSON response).', [
+                    'json_last_error_msg' => json_last_error_msg(),
+                    'raw_response' => $responseString // Log the actual error string received
                 ]);
-                return "Sorry, the AI response format was invalid (JSON decode failed).";
+                return ['error' => 'Failed to communicate with AI service. Please try again later.'];
             }
 
             // Check for essential structure and extract content using data_get helper
@@ -97,51 +167,49 @@ class DeepSeekChatService
             $aiResponseContent = data_get($responseDecoded, 'choices.0.message.content');
 
             if ($aiResponseContent === null) {
-                Log::error('DeepSeek API response structure is invalid or missing content.', [
+                \Log::error('DeepSeek API response structure is invalid or missing content.', [
                     'decoded_response_structure' => $responseDecoded,
-                    'original_response_string' => $responseJsonString
+                    'original_response_string' => $responseString
                 ]);
-                return "Sorry, the AI response format was unexpected (missing content).";
+                return ['error' => "Sorry, the AI response format was unexpected (missing content)."];
             }
 
             // --- Success Path ---
-            Log::debug('Successfully decoded response and extracted content.', ['extracted_content' => $aiResponseContent]);
-            return trim($aiResponseContent); // RETURN ONLY THE PURE TEXT CONTENT!
+            \Log::debug('Successfully decoded response and extracted content.', ['extracted_content' => $aiResponseContent]);
+
+            return [
+                'reply' => trim($aiResponseContent),
+            ];
         } catch (Exception $e) {
-            Log::error('DeepSeek API error: ' . $e->getMessage(), [
+            \Log::error('DeepSeek API error: ' . $e->getMessage(), [
                 'exception' => $e,
                 'trace' => $e->getTraceAsString() // More detailed logging on error
             ]);
             // Specific error handling based on API error codes could go here
-            return "Sorry, there was an error communicating with the AI assistant.";
+            return ['error' => "Sorry, there was an error communicating with the AI assistant."];
         }
     }
 
     /**
      * Builds the system message content based on persona and user settings.
-     * (This method remains unchanged functionally)
-     * @param string $personaInstructions
-     * @param PersonaSetting|null $userSettings
+     *
      * @return string
      */
-    protected function buildSystemMessage(string $personaInstructions, ?PersonaSetting $userSettings): string
+    protected function buildSystemMessage(): string
     {
-        $systemMessageContent = $personaInstructions;
-        if ($userSettings) {
+        $systemMessageContent = $this->personaInstructions;
+        if ($this->userSettings) {
             $systemMessageContent .= "\n\n## User Preferences:\n";
-            if ($userSettings->gender) $systemMessageContent .= "- Gender: " . $userSettings->gender . "\n";
-            if ($userSettings->age) $systemMessageContent .= "- Age: " . $userSettings->age . "\n";
-            if ($userSettings->preferred_style) $systemMessageContent .= "- Preferred Style: " . $userSettings->preferred_style . "\n";
-            if ($userSettings->favorite_colors) $systemMessageContent .= "- Favorite Colors: " . $userSettings->favorite_colors . "\n";
-            if ($userSettings->body_type) $systemMessageContent .= "- Body Type: " . $userSettings->body_type . "\n";
-            if ($userSettings->avoid_things) $systemMessageContent .= "- Avoid These: " . $userSettings->avoid_things . "\n";
+            if ($this->userSettings->gender) $systemMessageContent .= "- Gender: " . $this->userSettings->gender . "\n";
+            if ($this->userSettings->age) $systemMessageContent .= "- Age: " . $this->userSettings->age . "\n";
+            if ($this->userSettings->preferred_style) $systemMessageContent .= "- Preferred Style: " . $this->userSettings->preferred_style . "\n";
+            if ($this->userSettings->favorite_colors) $systemMessageContent .= "- Favorite Colors: " . $this->userSettings->favorite_colors . "\n";
+            if ($this->userSettings->body_type) $systemMessageContent .= "- Body Type: " . $this->userSettings->body_type . "\n";
+            if ($this->userSettings->avoid_things) $systemMessageContent .= "- Avoid These: " . $this->userSettings->avoid_things . "\n";
             // CAUTION: Watch token limits, only include the most necessary!
         } else {
             $systemMessageContent .= "\n\n(User preferences not set yet.)";
         }
         return $systemMessageContent;
     }
-
-    // The buildMessages method is no longer needed as we build the message list via chained query() calls.
-    // protected function buildMessages(...) { ... }
 }

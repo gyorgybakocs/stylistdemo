@@ -135,10 +135,44 @@
             <h6>Select Stylist Persona</h6>
             <p class="text-muted small">(Choose a stylist for this conversation)</p>
 
+            @php
+                $currentKey = $activePersonaKey ?? 'default';
+            @endphp
+
+            {{-- Persona: Default --}}
+            <div class="input-group mb-3">
+                <div class="input-group-text">
+                    <input
+                        class="form-check-input mt-0"
+                        type="radio"
+                        name="persona"
+                        value="default"
+                        aria-label="Radio for Default"
+                        @checked($currentKey === 'default')
+                        id="persona-default"
+                    >
+                </div>
+                <input type="text" class="form-control" value="Default Stylist" readonly>
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#personaInfoModalDefault">
+                    info
+                </button>
+            </div>
+
             {{-- Persona: Alex --}}
             <div class="input-group mb-3">
                 <div class="input-group-text">
-                    <input class="form-check-input mt-0" type="radio" name="persona" value="trendy" aria-label="Radio for Alex" checked>
+                    <input
+                        class="form-check-input mt-0"
+                        type="radio"
+                        name="persona"
+                        value="trendy"
+                        aria-label="Radio for Alex"
+                        @checked($currentKey === 'trendy')
+                        id="persona-trendy"
+                    >
                 </div>
                 <input type="text" class="form-control" value="Young Trendy Stylist (Alex)" readonly>
                 <button type="button"
@@ -149,12 +183,18 @@
                 </button>
             </div>
 
-
-
             {{-- Persona: Elizabeth --}}
             <div class="input-group mb-3">
                 <div class="input-group-text">
-                    <input class="form-check-input mt-0" type="radio" name="persona" value="classic" aria-label="Radio for Elizabeth">
+                    <input
+                        class="form-check-input mt-0"
+                        type="radio"
+                        name="persona"
+                        value="classic"
+                        aria-label="Radio for Elizabeth"
+                        @checked($currentKey === 'classic')
+                        id="persona-classic"
+                    >
                 </div>
                 <input type="text" class="form-control" value="Conservative Classic Stylist (Elizabeth)" readonly>
                 <button type="button"
@@ -172,6 +212,10 @@
     </div>
 </div>
 
+<x-modal.persona-info
+    id="personaInfoModalDefault"
+    title="Default Stylist"
+    html-path="persona_default.html" />
 
 <x-modal.persona-info
     id="personaInfoModalAlex"

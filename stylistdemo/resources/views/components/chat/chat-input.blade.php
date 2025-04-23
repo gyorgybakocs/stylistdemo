@@ -6,7 +6,8 @@
         <button type="button" id="remove-image" class="btn btn-sm btn-danger position-absolute top-0 end-0 p-0" style="border-radius: 50%; width: 24px; height: 24px;">×</button>
     </div>
 
-    <textarea class="chat-textarea"
+    <textarea id="chat-textarea"
+              class="chat-textarea"
               rows="1"
               placeholder="Type here your message!"
               oninput="this.style.height='38px'; this.style.height = this.scrollHeight + 'px';"></textarea>
@@ -26,10 +27,15 @@
     <input type="file" accept="image/*" id="image-input" style="display: none;">
 
     <button class="chat-btn chat-btn-right" type="button"
-            onclick="sendMessage()">
+            onclick="handleSendMessageClick()">
         <i class="bi bi-send"></i>
     </button>
 </div>
+
+<script>
+    window.appConfig = window.appConfig || {};
+    window.appConfig.streamingEnabled = @json(config('deepseek.streaming_enabled', false));
+</script>
 
 <script src="{{ asset('js/img_upload.js') }}" defer></script>
 <script src="{{ asset('js/chat.js') }}" defer></script>

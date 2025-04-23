@@ -1,4 +1,6 @@
-{{-- Use your standard layout component --}}
+@php
+    $currentKey = $activePersonaKey ?? 'default';
+@endphp
 <x-layout title="Stylist AI App">
     {{-- Trigger Button for Admin Panel (Fixed Top Left) --}}
     @auth
@@ -14,7 +16,7 @@
         </button>
 
         {{-- The Offcanvas Admin Panel Component itself MUST also be present --}}
-        <x-admin-panel />
+        <x-admin-panel :activePersonaKey="$activePersonaKey"/>
     @endauth
 
     {{-- Main Content Area (Chat and Image Upload) --}}
