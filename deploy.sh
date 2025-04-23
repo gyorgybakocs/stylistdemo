@@ -33,6 +33,9 @@ cp stylistdemo/.env-prod stylistdemo/.env
 printf "\n====== START containers ======\n"
 make ENV=prod upd
 
+printf "\n====== Run Composer install ======\n"
+make ENV=prod composer
+
 printf "\n====== Run Laravel migrations ======\n"
 make ENV=prod laravel_migrate
 

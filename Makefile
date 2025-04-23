@@ -158,6 +158,10 @@ local_serve:
 	docker exec -it laravel-${IMG_POSTFIX} php artisan serve --host=${LARAVEL_INTERNAL} --port=8000
 
 # Laravel specific commands (you can run them in the docker instance, too)
+composer:
+	@echo "----------------- Running Composer install -------------------"
+	docker exec -it laravel-${IMG_POSTFIX} composer install --no-interaction --optimize-autoloader --no-dev
+
 laravel_migrate:
 	@echo "----------------- Running Laravel migrations -------------------"
 	docker exec -it laravel-${IMG_POSTFIX} php artisan migrate
