@@ -1,10 +1,13 @@
-include environment/.env
+include environment/.env-${ENV}
 SHELL := /bin/bash
-.PHONY: stop_containers remove_containers remove_volumes remove_images prune_builders clear build_postgres build_pgadmin build_laravel build up upd down logs laravel_install laravel_migrate laravel_seed laravel_routes laravel_cache_clear
+.PHONY: init pre_build stop_containers remove_containers remove_volumes remove_images prune_builders clear build_postgres build_pgadmin build_laravel build_nginx build up upd down logs laravel_install laravel_migrate laravel_seed laravel_routes laravel_cache_clear
 # define some variables
-CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX}
+CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX} nginx-${IMG_POSTFIX}
 VOLUME_NAMES=postgres-${IMG_POSTFIX}-data
-IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest
+IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest ${IMG_PREFIX}-nginx-${IMG_POSTFIX}:latest
+
+init:
+	cp environment/.env-${ENV} environment/.env
 
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
@@ -12,16 +15,19 @@ IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmi
 pre_build:
 	docker pull php:fpm
 	echo "FROM php:fpm" | docker build -t ${IMG_PREFIX}/php-${IMG_PREFIX}:latest -f - .
-
+ifeq ($(ENV),dev)
 	docker pull dpage/pgadmin4:latest
 	echo "FROM dpage/pgadmin4:latest" | docker build -t ${IMG_PREFIX}/pgadmin-${IMG_PREFIX}:latest -f - .
-
+endif
 	docker pull postgres:latest
 	echo "FROM postgres:latest" | docker build -t ${IMG_PREFIX}/postgres-${IMG_PREFIX}:latest -f - .
 
 	docker pull composer:latest
 	echo "FROM composer:latest" | docker build -t ${IMG_PREFIX}/composer-${IMG_PREFIX}:latest -f - .
-
+ifeq ($(ENV),prod)
+	docker pull nginx:alpine
+	echo "FROM nginx:alpine" | docker build -t ${IMG_PREFIX}/nginx-${IMG_PREFIX}:latest -f - .
+endif
 	@echo "All base images created successfully."
 
 #################################################################################################################
@@ -53,9 +59,9 @@ clear: stop_containers remove_containers remove_volumes remove_images prune_buil
 build_yaml:
 	@echo "----------------- Building yaml files -------------------"
 	set -a; source environment/.env; set +a; \
-	envsubst < environment/docker-compose-build-env.yaml > environment/docker-compose-build.yaml && \
-	envsubst < environment/docker-compose-ci-env.yaml > environment/docker-compose-ci.yaml && \
-	envsubst < environment/docker-compose-env.yaml > environment/docker-compose.yaml
+	envsubst < environment/docker-compose-build-${ENV}-env.yaml > environment/docker-compose-build-${ENV}.yaml && \
+	envsubst < environment/docker-compose-ci-${ENV}-env.yaml > environment/docker-compose-ci-${ENV}.yaml && \
+	envsubst < environment/docker-compose-${ENV}-env.yaml > environment/docker-compose-${ENV}.yaml
 
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
@@ -63,30 +69,42 @@ build_yaml:
 # building
 build_postgres:
 	@echo "----------------- Building Postgres image -------------------"
-	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build.yaml build postgres-db-${IMG_POSTFIX} --no-cache
+	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build postgres-db-${IMG_POSTFIX} --no-cache
 build_pgadmin:
+ifeq ($(ENV),dev)
 	@echo "----------------- Building Postgres image -------------------"
-	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build.yaml build pgadmin-${IMG_POSTFIX} --no-cache
+	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build pgadmin-${IMG_POSTFIX} --no-cache
+endif
 build_laravel:
 	@echo "----------------- Building PHP image -------------------"
-	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build.yaml build laravel-${IMG_POSTFIX} --no-cache
+	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build laravel-${IMG_POSTFIX} --no-cache
+build_nginx:
+ifeq ($(ENV),prod)
+	@echo "----------------- Building NGINX image -------------------"
+	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build nginx-${IMG_POSTFIX} --no-cache
+endif
 
-build: clear build_yaml build_postgres build_pgadmin build_laravel
+build: build_postgres build_pgadmin build_laravel build_nginx
 
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
 #################################################################################################################
 # create the "main" Laravel system with basic auth
 install:
-	@echo "----------------- Install Laravel and Nuxt -------------------"
+ifeq ($(ENV),prod)
+	@echo "----------------- Cannot install Laravel on production"
+	exit 1
+else
+	@echo "----------------- Install Laravel -------------------"
 	rm -rf ${IMG_PREFIX}/*
 	rm -rf ${IMG_PREFIX}/.[!.]*
-	docker compose --env-file environment/.env -f environment/docker-compose-ci.yaml up -d laravel-${IMG_POSTFIX} postgres-db-${IMG_POSTFIX}
-	docker compose -f environment/docker-compose-ci.yaml logs --tail=100 -f laravel-${IMG_POSTFIX}
+	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml up -d laravel-${IMG_POSTFIX} postgres-db-${IMG_POSTFIX}
+	docker compose -f environment/docker-compose-ci-${ENV}.yaml logs --tail=100 -f laravel-${IMG_POSTFIX}
 	@echo "----------------- Waiting for Laravel installations to complete -------------------"
 	docker wait $(LARAVEL_HOST)
 	@echo "----------------- Stopping and removing containers -------------------"
-	docker compose --env-file environment/.env -f environment/docker-compose-ci.yaml down
+	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml down
+endif
 
 provision: build install
 
@@ -96,16 +114,13 @@ provision: build install
 # managing
 up:
 	@echo "----------------- Starting Docker containers -------------------"
-	docker compose --env-file environment/.env -f environment/docker-compose.yaml up --remove-orphans
+	docker compose --env-file environment/.env -f environment/docker-compose-${ENV}.yaml up --remove-orphans
 upd:
 	@echo "----------------- Starting Docker containers -------------------"
-	docker compose --env-file environment/.env -f environment/docker-compose.yaml up -d --remove-orphans
-upp:
-	@echo "----------------- Starting Docker containers with Production Nuxt -------------------"
-	docker compose --env-file environment/.env -f environment/docker-compose.yaml up -d --remove-orphans
+	docker compose --env-file environment/.env -f environment/docker-compose-${ENV}.yaml up -d --remove-orphans
 down:
 	@echo "----------------- Stopping Docker containers -------------------"
-	docker compose --env-file environment/.env -f environment/docker-compose.yaml down --remove-orphans
+	docker compose --env-file environment/.env -f environment/docker-compose-${ENV}.yaml down --remove-orphans
 ps:
 	@echo "----------------- Listing running Docker containers -------------------"
 	docker ps
@@ -129,6 +144,12 @@ test_laravel:
 	fi
 	@echo "You can access Laravel at http://localhost:8000"
 	@docker exec -it laravel-${IMG_POSTFIX} php artisan route:list
+
+verify_prod:
+	@echo "Checking live Laravel demo..."
+	curl -I https://demo-stylist.store
+	docker ps --format "table {{.Names}}\t{{.Status}}" | grep -E "laravel|postgres|nginx"
+	docker exec -it laravel-${IMG_POSTFIX} php artisan route:list
 
 # running the system on local
 local_serve:

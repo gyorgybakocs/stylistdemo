@@ -1,0 +1,60 @@
+services:
+  postgres-db-${IMG_POSTFIX}:
+    image: ${POSTGRES_IMAGE}
+    container_name: ${POSTGRES_HOST}
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - ${POSTGRES_PORT}:5432
+    volumes:
+      - postgres-${IMG_POSTFIX}-data:/var/lib/postgresql/data:rw
+    networks:
+      ${IMG_POSTFIX}_net_int:
+        ipv4_address: ${POSTGRES_INTERNAL}
+
+  pgadmin-${IMG_POSTFIX}:
+    image: ${PGADMIN_IMAGE}
+    container_name: ${PGADMIN_HOST}
+    env_file:
+      - .env
+    ports:
+      - ${PGADMIN_PORT}:80
+    networks:
+      ${IMG_POSTFIX}_net_int:
+        ipv4_address: ${PGADMIN_INTERNAL}
+
+  laravel-${IMG_POSTFIX}:
+    image: ${LARAVEL_IMAGE}
+    container_name: ${LARAVEL_HOST}
+    restart: always
+    volumes:
+      - ../${IMG_PREFIX}:/var/www/html
+      - ../environment/.env:/var/www/.env
+    env_file:
+      - .env
+    ports:
+      - 8000:8000
+    depends_on:
+      - postgres-db-${IMG_POSTFIX}
+    command: ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+    networks:
+      ${IMG_POSTFIX}_net_int:
+        ipv4_address: ${LARAVEL_INTERNAL}
+
+networks:
+  ${IMG_POSTFIX}_net_int:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${INTERNAL_SUBNET}
+  ${IMG_POSTFIX}_net_ext:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${EXTERNAL_SUBNET}
+
+volumes:
+  postgres-${IMG_POSTFIX}-data:
+    name: postgres-${IMG_POSTFIX}-data
+    driver: local
