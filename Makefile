@@ -98,7 +98,6 @@ install:
 	@echo "----------------- Install Laravel -------------------"
 	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml up -d postgres-db-${IMG_POSTFIX} laravel-${IMG_POSTFIX}
 	docker compose -f environment/docker-compose-ci-${ENV}.yaml logs --tail=100 -f laravel-${IMG_POSTFIX}
-	docker compose -f environment/docker-compose-ci-${ENV}.yaml logs --tail=100 -f postgres-db-${IMG_POSTFIX}
 	@echo "----------------- Waiting for Laravel installations to complete -------------------"
 	docker wait $(LARAVEL_HOST)
 	@echo "----------------- Stopping and removing containers -------------------"
