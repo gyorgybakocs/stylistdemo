@@ -30,20 +30,20 @@ make ENV=prod build
 printf "\n====== UPDATE Laravel .env ======\n"
 cp stylistdemo/.env-prod stylistdemo/.env
 
-#printf "\n====== a post-install ======\n"
-#make ENV=prod install
+printf "\n====== a post-install ======\n"
+make ENV=prod install
 
 printf "\n====== START containers ======\n"
 make ENV=prod upd
 
-printf "\n====== Run Composer install ======\n"
-make ENV=prod composer
-
-printf "\n====== Run Laravel migrations ======\n"
-make ENV=prod laravel_migrate
-
-printf "\n====== Clear Laravel cache ======\n"
-make ENV=prod laravel_cache_clear
+#printf "\n====== Run Composer install ======\n"
+#make ENV=prod composer
+#
+#printf "\n====== Run Laravel migrations ======\n"
+#make ENV=prod laravel_migrate
+#
+#printf "\n====== Clear Laravel cache ======\n"
+#make ENV=prod laravel_cache_clear
 
 printf "\n====== Verify deployment ======\n"
 make ENV=prod verify_prod
