@@ -20,8 +20,6 @@ services:
     volumes:
       - ../${IMG_PREFIX}:/var/www/html
       - ../environment/.env:/var/www/.env
-    env_file:
-      - .env
     ports:
       - 8000:8000
       - 9000:9000

@@ -17,7 +17,6 @@ services:
     container_name: ${LARAVEL_HOST}
     volumes:
       - ../${IMG_PREFIX}:/var/www/html
-      - ./docker/secrets:/secrets
     command: ["/usr/local/bin/install_laravel_prod.sh"]
     depends_on:
       - postgres-db-${IMG_POSTFIX}
