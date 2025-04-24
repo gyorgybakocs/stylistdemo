@@ -7,7 +7,7 @@ chown -R www-data:www-data /var/www/html/bootstrap/cache
 
 composer install --no-interaction --optimize-autoloader --no-dev
 
-php artisan migrate --force
+php artisan migrate --force --no-interaction
 php artisan cache:clear
 php artisan config:clear
 php artisan view:clear
