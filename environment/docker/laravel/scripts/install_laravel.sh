@@ -21,8 +21,6 @@ echo "Copying completed for Laravel 12."
 
 create_test_user.sh
 
-mkdir -p /var/www/html/storage/logs/file
-
 chown -R 1000:1000 /var/www/html
 chown -R www-data:www-data /var/www/html/storage
 chown -R www-data:www-data /var/www/html/bootstrap/cache

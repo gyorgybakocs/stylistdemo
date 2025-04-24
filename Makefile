@@ -106,6 +106,10 @@ else
 	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml down
 endif
 
+install_prod:
+	@echo "----------------- Futtatás: laravel-install-prod.sh -------------------"
+	./laravel-install-prod.sh
+
 provision: build install
 
 #----------------------------------------------------------------------------------------------------------------#

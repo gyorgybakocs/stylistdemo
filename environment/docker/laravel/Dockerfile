@@ -30,7 +30,6 @@ RUN rm -rf /var/www/html/*
 
 COPY .env /var/www/.env
 COPY docker/laravel/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY docker/laravel/php/fpm-settings.conf /usr/local/etc/php-fpm.d/zz-docker.conf
 COPY docker/laravel/php/php.ini /usr/local/etc/php/conf.d/custom.ini
 COPY docker/laravel/src/ /src/
 COPY docker/laravel/migrations/ /migrations/

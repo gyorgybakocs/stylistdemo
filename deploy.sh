@@ -30,6 +30,9 @@ make ENV=prod build
 printf "\n====== UPDATE Laravel .env ======\n"
 cp stylistdemo/.env-prod stylistdemo/.env
 
+printf "\n====== a post-install ======\n"
+make ENV=prod install_prod
+
 printf "\n====== START containers ======\n"
 make ENV=prod upd
 
