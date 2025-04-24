@@ -91,24 +91,13 @@ build: build_postgres build_pgadmin build_laravel build_nginx
 #################################################################################################################
 # create the "main" Laravel system with basic auth
 install:
-ifeq ($(ENV),prod)
-	@echo "----------------- Cannot install Laravel on production"
-	exit 1
-else
 	@echo "----------------- Install Laravel -------------------"
-	rm -rf ${IMG_PREFIX}/*
-	rm -rf ${IMG_PREFIX}/.[!.]*
-	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml up -d laravel-${IMG_POSTFIX} postgres-db-${IMG_POSTFIX}
+	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml up -d
 	docker compose -f environment/docker-compose-ci-${ENV}.yaml logs --tail=100 -f laravel-${IMG_POSTFIX}
 	@echo "----------------- Waiting for Laravel installations to complete -------------------"
 	docker wait $(LARAVEL_HOST)
 	@echo "----------------- Stopping and removing containers -------------------"
 	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml down
-endif
-
-install_prod:
-	@echo "----------------- Futtatás: laravel-install-prod.sh -------------------"
-	./laravel-install-prod.sh
 
 provision: build install
 

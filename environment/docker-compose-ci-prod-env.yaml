@@ -18,7 +18,7 @@ services:
     volumes:
       - ../${IMG_PREFIX}:/var/www/html
       - ./docker/secrets:/secrets
-    command: ["/usr/local/bin/install_laravel.sh"]
+    command: ["/usr/local/bin/install_laravel_prod.sh"]
     depends_on:
       - postgres-db-${IMG_POSTFIX}
     networks:
