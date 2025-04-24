@@ -48,11 +48,6 @@ networks:
     ipam:
       config:
         - subnet: ${INTERNAL_SUBNET}
-  ${IMG_POSTFIX}_net_ext:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: ${EXTERNAL_SUBNET}
 
 volumes:
   postgres-${IMG_POSTFIX}-data:

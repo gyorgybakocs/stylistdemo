@@ -5,6 +5,7 @@ SHELL := /bin/bash
 CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX} nginx-${IMG_POSTFIX}
 VOLUME_NAMES=postgres-${IMG_POSTFIX}-data
 IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest ${IMG_PREFIX}-nginx-${IMG_POSTFIX}:latest
+NETWORK_NAME=environment_${IMG_POSTFIX}_net_int
 
 init:
 	cp environment/.env-${ENV} environment/.env
@@ -49,8 +50,11 @@ remove_images:
 prune_builders:
 	@echo "----------------- Prune all builders -------------------"
 	docker builder prune -a
+remove_networks:
+	@echo "----------------- Remove networks -------------------"
+	docker network rm $(NETWORK_NAME) || echo "Network not found or already removed"
 
-clear: stop_containers remove_containers remove_volumes remove_images prune_builders
+clear: stop_containers remove_containers remove_volumes remove_images prune_builders remove_networks
 
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
