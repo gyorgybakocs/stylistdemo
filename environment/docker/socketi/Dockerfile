@@ -1,0 +1,2 @@
+ARG IMG_PREFIX
+FROM ${IMG_PREFIX}/socketi-${IMG_PREFIX}:latest

@@ -41,6 +41,18 @@ services:
       ${IMG_POSTFIX}_net_int:
         ipv4_address: ${LARAVEL_INTERNAL}
 
+  soketi-${IMG_POSTFIX}:
+    image: ${SOKETI_IMAGE}
+    container_name: ${SOKETI_HOST}
+    restart: always
+    ports:
+      - ${SOKETI_PORT}:6001
+    env_file:
+      - .env
+    networks:
+      ${IMG_POSTFIX}_net_int:
+        ipv4_address: ${SOKETI_INTERNAL:-172.20.0.10}
+
 networks:
   ${IMG_POSTFIX}_net_int:
     driver: bridge

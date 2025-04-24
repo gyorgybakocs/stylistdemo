@@ -48,7 +48,6 @@ function appendMessageToChat(text, personaName, role, messageId = null) {
     textBubble.className = `${bubbleClasses} ${bubbleBg}`;
     textBubble.setAttribute('data-message-content', 'true');
 
-    // --- Markdown to HTML Conversion & Sanitization ---
     if (role === 'user') {
         textBubble.textContent = text;
     } else {
@@ -65,7 +64,6 @@ function appendMessageToChat(text, personaName, role, messageId = null) {
             textBubble.innerHTML = text.replace(/\n/g, '<br>');
         }
     }
-    // --- End Conversion & Sanitization ---
 
     if (role === 'user') {
         messageWrapper.appendChild(textBubble);
@@ -208,7 +206,6 @@ function sendMessageStream() {
         }
     };
 
-    // Listener for the custom 'persona' event
     eventSource.addEventListener('persona', function(event) {
         try {
             const eventData = JSON.parse(event.data);
@@ -237,28 +234,7 @@ function sendMessageStream() {
             console.log('SSE stream finished signal received.');
             eventSource.close(); // Close the connection
             window.streamControl.endStream();
-            // --- Option A: Render once at the end ---
-            // try {
-            //     if (window.marked && window.DOMPurify && assistantBubbleContentElement) {
-            //         if (fullResponseText.trim() !== '') {
-            //             const finalHtml = DOMPurify.sanitize(marked.parse(fullResponseText));
-            //             assistantBubbleContentElement.innerHTML = finalHtml;
-            //         } else {
-            //             assistantBubbleContentElement.innerHTML = '<i>(Empty response)</i>';
-            //         }
-            //     } else if (assistantBubbleContentElement) {
-            //         if (fullResponseText.trim() === '') {
-            //             assistantBubbleContentElement.innerHTML = '<i>(Empty response)</i>';
-            //         }
-            //     }
-            // } catch (e) {
-            //     console.error("Error rendering final Markdown:", e);
-            //     if (assistantBubbleContentElement) {
-            //         assistantBubbleContentElement.textContent = fullResponseText;
-            //     }
-            // }
-            // --- End Option A ---
-            return; // Stop processing after [DONE]
+            return;
         }
 
         try {
@@ -283,19 +259,6 @@ function sendMessageStream() {
             if (textChunk) {
                 fullResponseText += textChunk;
 
-                // --- Option A: Render once at the end ---
-                // if (assistantBubbleContentElement) {
-                //     if (assistantBubbleContentElement.textContent === '...') {
-                //         assistantBubbleContentElement.textContent = textChunk;
-                //     } else {
-                //         assistantBubbleContentElement.textContent += textChunk;
-                //     }
-                //     const chatOutputArea = document.getElementById('chat-output-area');
-                //     if(chatOutputArea) chatOutputArea.scrollTop = chatOutputArea.scrollHeight;
-                // }
-                // --- End Option A ---
-
-                // --- Option B: Re-render Markdown on every chunk ---
                 if (assistantBubbleContentElement && window.marked && window.DOMPurify) {
                     try {
                         const currentHtml = DOMPurify.sanitize(marked.parse(fullResponseText));
@@ -314,7 +277,6 @@ function sendMessageStream() {
                     const chatOutputArea = document.getElementById('chat-output-area');
                     if(chatOutputArea) chatOutputArea.scrollTop = chatOutputArea.scrollHeight;
                 }
-                // --- End Option B ---
             }
             else {
                 console.log("Received chunk without text content:", parsedData);
@@ -344,7 +306,6 @@ function sendMessageStream() {
     };
 }
 
-
 /**
  * Determines whether to call the streaming or non-streaming send function
  * based on the configuration passed from the backend via Blade.
@@ -363,35 +324,3 @@ function handleSendMessageClick() {
         sendMessageFetch();
     }
 }
-
-// --- Event Listener Setup (Recommended over inline onclick) ---
-// document.addEventListener('DOMContentLoaded', function() {
-//     const sendButton = document.getElementById('send-chat-button');
-//     if (sendButton) {
-//         sendButton.addEventListener('click', handleSendMessageClick);
-//     } else {
-//         console.warn('Send button with ID "send-chat-button" not found.');
-//     }
-//
-//     const chatForm = document.getElementById('chat-form');
-//     if (chatForm) {
-//         chatForm.addEventListener('submit', function(event) {
-//             event.preventDefault();
-//             handleSendMessageClick();
-//         });
-//     } else {
-//         console.warn('Chat form with ID "chat-form" not found. Submit event not bound.');
-//     }
-//
-//     const chatTextarea = document.getElementById('chat-textarea');
-//     if (chatTextarea) {
-//         chatTextarea.addEventListener('keydown', function(event) {
-//             if (event.key === 'Enter' && !event.shiftKey) {
-//                 event.preventDefault();
-//                 handleSendMessageClick();
-//             }
-//         });
-//     } else {
-//         console.warn('Chat textarea with ID "chat-textarea" not found. Enter key submission not bound.');
-//     }
-// });

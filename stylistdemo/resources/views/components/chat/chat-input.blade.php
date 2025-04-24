@@ -33,6 +33,14 @@
 </div>
 
 <script>
+    window.pusherConfig = {
+        key: '{{ config('broadcasting.connections.pusher.key') }}',
+        cluster: '{{ config('broadcasting.connections.pusher.options.cluster') }}',
+        authEndpoint: '/broadcasting/auth',
+        channelIdentifier: '{{ Auth::id() ?? ($guestToken ?? null) }}',
+        forceTLS: ('{{ config('broadcasting.connections.pusher.options.scheme') }}' === 'https' || '{{ request()->getScheme() }}' === 'https')
+    };
+
     window.appConfig = window.appConfig || {};
     window.appConfig.streamingEnabled = @json(config('deepseek.streaming_enabled', false));
 </script>

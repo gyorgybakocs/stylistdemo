@@ -1,6 +1,6 @@
-<x-layout title="Főoldal">
-    <x-card title="Üdvözöljük!">
-        <h2 class="mb-4">Főoldal</h2>
+<x-layout title="StyleChatAI">
+    <x-card title="Welcome!">
+        <h2 class="mb-4">StyleChatAI</h2>
         <p class="lead">This is the main page of the site. It is available for everyone.</p>
 
         <div class="mt-4">

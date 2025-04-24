@@ -25,6 +25,17 @@ services:
     volumes:
       - ../Laravel:/var/www/html
 
+  socketi-${IMG_POSTFIX}:
+    build:
+      context: .
+      dockerfile: docker/socketi/Dockerfile
+      args:
+        IMG_PREFIX: ${IMG_PREFIX}
+    image: ${IMG_PREFIX}-socketi-${IMG_POSTFIX}
+    container_name: socketi-build
+    env_file:
+      - .env
+
   nginx-${IMG_POSTFIX}:
     build:
       context: .

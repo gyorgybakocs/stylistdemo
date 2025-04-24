@@ -30,6 +30,16 @@ services:
       ${IMG_POSTFIX}_net_int:
         ipv4_address: ${LARAVEL_INTERNAL}
 
+  soketi-${IMG_POSTFIX}:
+    image: ${SOKETI_IMAGE}
+    container_name: ${SOKETI_HOST}
+    restart: always
+    env_file:
+      - .env
+    networks:
+      ${IMG_POSTFIX}_net_int:
+        ipv4_address: ${SOKETI_INTERNAL}
+
   nginx-${IMG_POSTFIX}:
     image: ${NGINX_IMAGE}
     container_name: ${NGINX_HOST}

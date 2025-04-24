@@ -2,33 +2,41 @@ include environment/.env-${ENV}
 SHELL := /bin/bash
 .PHONY: init pre_build stop_containers remove_containers remove_volumes remove_images prune_builders clear build_postgres build_pgadmin build_laravel build_nginx build up upd down logs laravel_install laravel_migrate laravel_seed laravel_routes laravel_cache_clear
 # define some variables
-CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX} nginx-${IMG_POSTFIX}
+CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX} nginx-${IMG_POSTFIX} socketi-${IMG_POSTFIX}
 VOLUME_NAMES=postgres-${IMG_POSTFIX}-data
-IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest ${IMG_PREFIX}-nginx-${IMG_POSTFIX}:latest
+IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest ${IMG_PREFIX}-nginx-${IMG_POSTFIX}:latest ${IMG_PREFIX}-socketi-${IMG_POSTFIX}:latest
 NETWORK_NAME=environment_${IMG_POSTFIX}_net_int
 
 init:
 	cp environment/.env-${ENV} environment/.env
-
+laravel_init:
+	cp ${IMG_PREFIX}/.env-${ENV} ${IMG_PREFIX}/.env
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
 #################################################################################################################
 pre_build:
 	docker pull php:fpm
 	echo "FROM php:fpm" | docker build -t ${IMG_PREFIX}/php-${IMG_PREFIX}:latest -f - .
+
+	docker pull quay.io/soketi/soketi:1.6-16-alpine
+	echo "FROM quay.io/soketi/soketi:1.6-16-alpine" | docker build -t ${IMG_PREFIX}/socketi-${IMG_PREFIX}:latest -f - .
+
 ifeq ($(ENV),dev)
 	docker pull dpage/pgadmin4:latest
 	echo "FROM dpage/pgadmin4:latest" | docker build -t ${IMG_PREFIX}/pgadmin-${IMG_PREFIX}:latest -f - .
 endif
+
 	docker pull postgres:latest
 	echo "FROM postgres:latest" | docker build -t ${IMG_PREFIX}/postgres-${IMG_PREFIX}:latest -f - .
 
 	docker pull composer:latest
 	echo "FROM composer:latest" | docker build -t ${IMG_PREFIX}/composer-${IMG_PREFIX}:latest -f - .
+
 ifeq ($(ENV),prod)
 	docker pull nginx:alpine
 	echo "FROM nginx:alpine" | docker build -t ${IMG_PREFIX}/nginx-${IMG_PREFIX}:latest -f - .
 endif
+
 	@echo "All base images created successfully."
 
 #################################################################################################################
@@ -82,13 +90,16 @@ endif
 build_laravel:
 	@echo "----------------- Building PHP image -------------------"
 	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build laravel-${IMG_POSTFIX} --no-cache
+build_socketi:
+	@echo "----------------- Building Socketi image -------------------"
+	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build socketi-${IMG_POSTFIX} --no-cache
 build_nginx:
 ifeq ($(ENV),prod)
 	@echo "----------------- Building NGINX image -------------------"
 	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build nginx-${IMG_POSTFIX} --no-cache
 endif
 
-build: build_postgres build_pgadmin build_laravel build_nginx
+build: build_postgres build_pgadmin build_laravel build_nginx build_socketi
 
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
