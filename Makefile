@@ -96,7 +96,7 @@ build: build_postgres build_pgadmin build_laravel build_nginx
 # create the "main" Laravel system with basic auth
 install:
 	@echo "----------------- Install Laravel -------------------"
-	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml up -d laravel-${IMG_POSTFIX} postgres-db-${IMG_POSTFIX}
+	docker compose --env-file environment/.env -f environment/docker-compose-ci-${ENV}.yaml up -d postgres-db-${IMG_POSTFIX} laravel-${IMG_POSTFIX}
 	docker compose -f environment/docker-compose-ci-${ENV}.yaml logs --tail=100 -f laravel-${IMG_POSTFIX}
 	docker compose -f environment/docker-compose-ci-${ENV}.yaml logs --tail=100 -f postgres-db-${IMG_POSTFIX}
 	@echo "----------------- Waiting for Laravel installations to complete -------------------"
