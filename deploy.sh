@@ -36,5 +36,11 @@ make ENV=prod install
 printf "\n====== START containers ======\n"
 make ENV=prod upd
 
+printf "\n====== Run Laravel migrations ======\n"
+make ENV=prod laravel_migrate
+
+printf "\n====== Clear Laravel cache ======\n"
+make ENV=prod laravel_cache_clear
+
 printf "\n====== Verify deployment ======\n"
 make ENV=prod verify_prod
