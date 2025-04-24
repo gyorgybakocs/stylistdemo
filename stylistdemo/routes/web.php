@@ -19,6 +19,10 @@ use App\Http\Controllers\HomeController;
 | ...
 */
 
+Route::get('/phpinfo', function () {
+    phpinfo();
+});
+
 // --- Publicly Accessible Routes ---
 
 // Home page
