@@ -35,6 +35,8 @@ COPY docker/laravel/php/php.ini /usr/local/etc/php/conf.d/custom.ini
 COPY docker/laravel/src/ /src/
 COPY docker/laravel/migrations/ /migrations/
 
+RUN sed -i 's/listen = 127.0.0.1:9000/listen = 9000/' /usr/local/etc/php-fpm.d/www.conf
+
 COPY docker/laravel/scripts/ /usr/local/bin/
 RUN chmod +x /usr/local/bin/*.sh
 
