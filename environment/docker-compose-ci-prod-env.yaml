@@ -9,7 +9,7 @@ services:
     volumes:
       - postgres-${IMG_POSTFIX}-data:/var/lib/postgresql/data:rw
     networks:
-      sg_net_int:
+      ${IMG_POSTFIX}_net_int:
         ipv4_address: ${POSTGRES_INTERNAL}
 
   laravel-${IMG_POSTFIX}:
@@ -22,7 +22,7 @@ services:
     depends_on:
       - postgres-db-${IMG_POSTFIX}
     networks:
-      sg_net_int:
+      ${IMG_POSTFIX}_net_int:
         ipv4_address: ${LARAVEL_INTERNAL}
 
 networks:
