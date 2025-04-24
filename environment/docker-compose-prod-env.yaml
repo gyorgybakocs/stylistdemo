@@ -42,6 +42,7 @@ services:
     depends_on:
       - laravel-${IMG_POSTFIX}
     volumes:
+      - ../${IMG_PREFIX}:/var/www/html:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     networks:
       ${IMG_POSTFIX}_net_int:
