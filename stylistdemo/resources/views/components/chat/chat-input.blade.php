@@ -37,6 +37,7 @@
     window.appConfig.streamingEnabled = @json(config('deepseek.streaming_enabled', false));
 </script>
 
+<script src="{{ asset('js/stream-control.js') }}" defer></script>
 <script src="{{ asset('js/img_upload.js') }}" defer></script>
 <script src="{{ asset('js/chat.js') }}" defer></script>
 

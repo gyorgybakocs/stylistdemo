@@ -26,7 +26,6 @@ function appendMessageToChat(text, personaName, role, messageId = null) {
 
     let badgeText = '', badgeBg = 'bg-secondary', bubbleBg = 'bg-light', bubbleClasses = 'p-2 rounded d-inline-block text-start';
 
-    console.log('!!!!!!!!!!!!!!!!!!!!!!! ', personaName)
     if (role === 'user') {
         badgeText = personaName;
         badgeBg = 'bg-primary';
@@ -90,9 +89,16 @@ function appendMessageToChat(text, personaName, role, messageId = null) {
 function sendMessageFetch() {
     console.log('Executing sendMessageFetch (non-streaming)');
     const chatTextarea = document.getElementById('chat-textarea'); // Use ID added to textarea
-    if (!chatTextarea) { console.error('Chat textarea not found'); return; }
+    if (!chatTextarea) {
+        console.error('Chat textarea not found');
+        window.streamControl.endStream();
+        return;
+    }
     const messageText = chatTextarea.value.trim();
-    if (messageText === '') return;
+    if (messageText === '') {
+        window.streamControl.endStream();
+        return;
+    }
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     const url = window.chatSendUrl || '/chat/send';
@@ -133,6 +139,7 @@ function sendMessageFetch() {
                 console.error('Received unexpected data structure:', data);
                 appendMessageToChat('Received an unexpected response from the server.', null, 'error');
             }
+            window.streamControl.endStream();
         })
         .catch(error => {
             // TODO: Remove loading indicator
@@ -141,6 +148,7 @@ function sendMessageFetch() {
             if (chatOutputArea && !chatOutputArea.querySelector('.chat-message.error:last-child')) { // Check if last message isn't already an error
                 appendMessageToChat(error.message || 'Error sending message. Please try again.', null, 'error');
             }
+            window.streamControl.endStream();
         });
 }
 
@@ -151,9 +159,16 @@ function sendMessageFetch() {
 function sendMessageStream() {
     console.log('Executing sendMessageStream');
     const chatTextarea = document.getElementById('chat-textarea'); // Use ID
-    if (!chatTextarea) { console.error('Chat textarea not found'); return; }
+    if (!chatTextarea) {
+        console.error('Chat textarea not found');
+        window.streamControl.endStream();
+        return;
+    }
     const messageText = chatTextarea.value.trim();
-    if (messageText === '') return;
+    if (messageText === '') {
+        window.streamControl.endStream();
+        return;
+    }
 
     const baseUrl = window.chatSendUrl || '/chat/send';
     const url = new URL(baseUrl, window.location.origin);
@@ -168,11 +183,29 @@ function sendMessageStream() {
     let assistantBubbleContentElement = appendMessageToChat('...', chatPersonaName, 'assistant', responseId);
     let fullResponseText = '';
 
+    if (!window.EventSource) {
+        console.error('EventSource not supported in this browser');
+        appendMessageToChat('Streaming not supported in your browser. Please try again with a modern browser.', 'System', 'error');
+        window.streamControl.endStream();
+        return;
+    }
+
     console.log('Connecting to SSE endpoint:', url.toString());
     const eventSource = new EventSource(url.toString());
+    let firstMessageReceived = false;
 
     eventSource.onopen = function() {
         console.log('SSE connection opened.');
+    };
+
+    eventSource.onopen = function(event) {
+        console.log('SSE connection opened.');
+        if (event.target.readyState !== 1) {
+            console.error('SSE connection failed to open properly');
+            eventSource.close();
+            window.streamControl.endStream(); // Add this
+            appendMessageToChat('Failed to establish connection. Please try again.', 'System', 'error');
+        }
     };
 
     // Listener for the custom 'persona' event
@@ -189,7 +222,12 @@ function sendMessageStream() {
                     }
                 }
             }
-        } catch (e) { /* ... error handling ... */ }
+        } catch (e) {
+            console.error('Error parsing persona event data:', e);
+            eventSource.close();
+            window.streamControl.endStream();
+            appendMessageToChat('Error processing response. Please try again.', 'System', 'error');
+        }
     });
 
     eventSource.onmessage = function(event) {
@@ -198,6 +236,7 @@ function sendMessageStream() {
         if (data === '[DONE]') {
             console.log('SSE stream finished signal received.');
             eventSource.close(); // Close the connection
+            window.streamControl.endStream();
             // --- Option A: Render once at the end ---
             // try {
             //     if (window.marked && window.DOMPurify && assistantBubbleContentElement) {
@@ -224,6 +263,12 @@ function sendMessageStream() {
 
         try {
             const parsedData = JSON.parse(data);
+
+            if (!firstMessageReceived && (parsedData.choices?.[0]?.delta?.content || parsedData.choices?.[0]?.message?.content)) {
+                firstMessageReceived = true;
+                window.streamControl.hideSpinner();
+            }
+
 
             const contentDelta = parsedData.choices?.[0]?.delta?.content;
             const initialContent = parsedData.choices?.[0]?.message?.content;
@@ -278,6 +323,7 @@ function sendMessageStream() {
         } catch (e) {
             console.error('Error parsing SSE JSON data:', e);
             console.error('Problematic data received:', data);
+            window.streamControl.endStream();
             // Consider how to handle parsing errors - maybe display an error in chat?
             // appendMessageToChat(`Error parsing message chunk.`, 'System', 'error');
             // Depending on severity, you might want to close the connection:
@@ -288,7 +334,7 @@ function sendMessageStream() {
     eventSource.onerror = function(err) {
         console.error('EventSource failed:', err);
         eventSource.close();
-
+        window.streamControl.endStream();
         appendMessageToChat('Connection error or stream interrupted. Please try sending your message again.', 'System', 'error');
 
         if (assistantBubbleContentElement && assistantBubbleContentElement.textContent === '...') {
@@ -296,7 +342,6 @@ function sendMessageStream() {
             if (wrapperToRemove) wrapperToRemove.remove();
         }
     };
-
 }
 
 
@@ -305,6 +350,13 @@ function sendMessageStream() {
  * based on the configuration passed from the backend via Blade.
  */
 function handleSendMessageClick() {
+    if (window.streamControl && window.streamControl.isActive()) {
+        console.log('Stream is already active, ignoring click');
+        return;
+    }
+
+    window.streamControl.startStream();
+
     if (window.appConfig && window.appConfig.streamingEnabled) {
         sendMessageStream();
     } else {

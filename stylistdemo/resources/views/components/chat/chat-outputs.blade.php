@@ -1,6 +1,12 @@
 {{-- This area will display the chat messages --}}
 {{-- Needs dynamic population via JS/AJAX or Livewire --}}
 <div id="chat-output-area">
+    {{-- Loading spinner (initially hidden) --}}
+    <div id="chat-loading-spinner" class="position-absolute top-50 start-50 translate-middle" style="display: none;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
     {{-- Example Messages --}}
     <div class="mb-2">
         <span class="badge bg-secondary">AI (Stylist)</span>
