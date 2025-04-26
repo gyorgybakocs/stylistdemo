@@ -1,4 +1,4 @@
-<x-card title="Style Chat AI">
+<x-card title="Style Chat AI" :showChatControls="true">
     {{-- Chat messages display area --}}
     <x-chat.chat-outputs />
 

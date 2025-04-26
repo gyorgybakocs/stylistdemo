@@ -7,10 +7,12 @@ use Illuminate\View\Component;
 class Card extends Component
 {
     public $title;
+    public $showChatControls;
 
-    public function __construct($title)
+    public function __construct($title, $showChatControls = false)
     {
         $this->title = $title;
+        $this->showChatControls = $showChatControls;
     }
 
     public function render()
