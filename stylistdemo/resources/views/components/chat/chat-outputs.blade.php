@@ -8,18 +8,12 @@
         </div>
     </div>
     {{-- Example Messages --}}
-    <div class="mb-2">
+    <div class="mb-2 example-message">
         <span class="badge bg-secondary">AI (Stylist)</span>
         <div class="p-2 rounded bg-light d-inline-block">
             Hello! How can I assist you with your style today? Feel free to ask anything or upload an image (if you are logged in).
         </div>
     </div>
-    {{-- <div class="mb-2 text-end">
-          <span class="badge bg-primary">You</span>
-          <div class="p-2 rounded bg-primary-subtle d-inline-block">
-              Hi! I need help finding an outfit.
-          </div>
-     </div> --}}
-    {{-- More messages would be added here dynamically --}}
+
     <p class="text-muted small text-center mt-3">Conversation will appear here...</p>
 </div>

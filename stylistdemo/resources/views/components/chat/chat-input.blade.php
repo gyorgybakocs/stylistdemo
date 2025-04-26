@@ -5,7 +5,6 @@
         <img id="preview-img" src="" class="img-thumbnail" style="width: 100%;">
         <button type="button" id="remove-image" class="btn btn-sm btn-danger position-absolute top-0 end-0 p-0" style="border-radius: 50%; width: 24px; height: 24px;">×</button>
     </div>
-
     <textarea id="chat-textarea"
               class="chat-textarea"
               rows="1"
@@ -27,25 +26,27 @@
     <input type="file" accept="image/*" id="image-input" style="display: none;">
 
     <button class="chat-btn chat-btn-right" type="button"
-            onclick="handleSendMessageClick()">
+            onclick="handleSendMessageClickAsync()">
         <i class="bi bi-send"></i>
     </button>
 </div>
 
 <script>
     window.pusherConfig = {
-        key: '{{ config('broadcasting.connections.pusher.key') }}',
-        cluster: '{{ config('broadcasting.connections.pusher.options.cluster') }}',
+        key: '{{ env('JS_PUSHER_APP_KEY') }}',
+        host: '{{ env('JS_PUSHER_HOST', 'localhost') }}',
+        port: {{ env('JS_PUSHER_PORT', 6001) }},
+        scheme: '{{ env('JS_PUSHER_SCHEME', 'http') }}',
+
+        cluster: '{{ env('JS_PUSHER_APP_CLUSTER', 'mt1') }}',
         authEndpoint: '/broadcasting/auth',
-        channelIdentifier: '{{ Auth::id() ?? ($guestToken ?? null) }}',
-        forceTLS: ('{{ config('broadcasting.connections.pusher.options.scheme') }}' === 'https' || '{{ request()->getScheme() }}' === 'https')
+        channelIdentifier: '{{ Auth::id() ?? ($guestToken ?? null) }}'
     };
 
     window.appConfig = window.appConfig || {};
     window.appConfig.streamingEnabled = @json(config('deepseek.streaming_enabled', false));
 </script>
-
+<script src="{{ asset('js/websocket.js') }}" defer></script>
 <script src="{{ asset('js/stream-control.js') }}" defer></script>
 <script src="{{ asset('js/img_upload.js') }}" defer></script>
-<script src="{{ asset('js/chat.js') }}" defer></script>
-
+<script src="{{ asset('js/async-chat.js') }}" defer></script>

@@ -89,6 +89,9 @@
     right: 10px;
 }
 
+.right-1 {
+    right: 100px !important;
+}
 .chat-btn:hover {
     transform: translateY(1px);
     box-shadow: none;

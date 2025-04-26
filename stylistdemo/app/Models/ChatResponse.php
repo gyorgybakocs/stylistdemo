@@ -26,6 +26,7 @@ class ChatResponse extends Model
         'message_id',
         'user_id',
         'guest_token',
+        'conversation_id',
         'question',
         'response',
         'persona',
@@ -62,4 +63,12 @@ class ChatResponse extends Model
      {
          return $this->belongsTo(User::class);
      }
+
+    /**
+     * Get the conversation that the chat response belongs to.
+     */
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
+    }
 }

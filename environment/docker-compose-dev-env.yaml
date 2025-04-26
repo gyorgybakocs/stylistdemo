@@ -51,7 +51,7 @@ services:
       - .env
     networks:
       ${IMG_POSTFIX}_net_int:
-        ipv4_address: ${SOKETI_INTERNAL:-172.20.0.10}
+        ipv4_address: ${SOKETI_INTERNAL}
 
 networks:
   ${IMG_POSTFIX}_net_int:

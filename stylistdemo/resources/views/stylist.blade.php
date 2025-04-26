@@ -30,4 +30,29 @@
         </div>
     </div>
 
-</x-layout> {{-- Correct closing tag --}}
+</x-layout>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        function clearChatOnLoad() {
+            fetch('{{ route("chat.clear") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        console.error('Failed to clear chat history');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error clearing chat history:', error);
+                });
+        }
+
+        clearChatOnLoad();
+    });
+</script>

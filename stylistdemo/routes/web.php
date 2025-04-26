@@ -31,7 +31,8 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // **THIS ROUTE IS OUTSIDE THE 'auth' MIDDLEWARE GROUP**
 Route::get('/stylist', [StylistController::class, 'index'])->name('stylist');
 
-Route::get('/chat/send', [ChatController::class, 'handleRequest'])->name('chat.send');
+Route::post('/chat/async-message', [ChatController::class, 'startAsyncChat'])->name('chat.send.async');
+Route::post('/chat/clear', [ChatController::class, 'clearChat'])->name('chat.clear');
 
 // --- Authentication Flow Routes ---
 
@@ -65,6 +66,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('persona-settings.storeOrUpdate');
 
     Route::post('/persona/select', [StylistController::class, 'selectPersona'])->name('persona.select');
+
+    Route::get('/chat/conversations/', [ChatController::class, 'getAllUserChats'])->name('chat.getall');
+
+    Route::get('/chat/conversations/{conversation:uuid}', [ChatController::class, 'loadConversation'])->name('conversations.load');
 
     // --- Routes for Admin Panel Actions (Backend logic required!) ---
 

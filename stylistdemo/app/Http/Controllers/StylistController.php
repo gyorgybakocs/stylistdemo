@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
@@ -34,6 +35,8 @@ class StylistController extends Controller
         Session::put('chat_persona', $persona);
         Session::put('chat_persona_name', config('personas.' . $persona . '.name', 'General Assistant'));
         Session::remove('chat_history');
+
+        app()->make(ChatController::class)->clearChat($request);
 
         return back()->with('success', 'Persona selected.');
     }

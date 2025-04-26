@@ -1,326 +1,209 @@
-/**
- * Appends a message bubble to the chat output area,
- * rendering Markdown from 'assistant' or 'error' roles and sanitizing HTML.
- * REQUIRES Marked.js and DOMPurify libraries to be loaded globally.
- * Stores a reference to the last assistant message bubble's content element if needed for streaming updates.
- * @param {string} text - The message text (may contain Markdown).
- * @param {string} personaName - Persona name.
- * @param {'user' | 'assistant' | 'error'} role - The role of the sender.
- * @param {string|null} [messageId=null] - Optional unique ID for the message bubble wrapper.
- * @returns {HTMLElement|null} The content element of the created bubble, or null on error.
- */
-function appendMessageToChat(text, personaName, role, messageId = null) {
-    const chatOutputArea = document.getElementById('chat-output-area');
-    if (!chatOutputArea) {
-        console.error("Chat output area ('chat-output-area') not found.");
-        return null;
-    }
-    const placeholder = chatOutputArea.querySelector('p.text-muted');
-    if (placeholder) placeholder.remove();
-
-    const messageWrapper = document.createElement('div');
-    messageWrapper.classList.add('mb-2', 'chat-message', role);
-    if (messageId) {
-        messageWrapper.id = messageId;
-    }
-
-    let badgeText = '', badgeBg = 'bg-secondary', bubbleBg = 'bg-light', bubbleClasses = 'p-2 rounded d-inline-block text-start';
-
-    if (role === 'user') {
-        badgeText = personaName;
-        badgeBg = 'bg-primary';
-        bubbleBg = 'bg-primary-subtle';
-        messageWrapper.classList.add('text-end');
-    } else if (role === 'assistant') {
-        badgeText = personaName || 'Assistant';
-    } else {
-        badgeText = 'System';
-        badgeBg = 'bg-danger';
-        bubbleBg = 'bg-danger-subtle';
-        text = `Error: ${text}`;
-    }
-
-    const badgeSpan = document.createElement('span');
-    badgeSpan.className = `badge ${badgeBg}`;
-    badgeSpan.textContent = badgeText;
-
-    const textBubble = document.createElement('div');
-    textBubble.className = `${bubbleClasses} ${bubbleBg}`;
-    textBubble.setAttribute('data-message-content', 'true');
-
-    if (role === 'user') {
-        textBubble.textContent = text;
-    } else {
-        if (window.marked && typeof window.marked.parse === 'function' &&
-            window.DOMPurify && typeof window.DOMPurify.sanitize === 'function') {
-            try {
-                textBubble.innerHTML = DOMPurify.sanitize(marked.parse(text));
-            } catch (e) {
-                console.error('Error parsing Markdown or sanitizing HTML:', e);
-                textBubble.textContent = text; // Fallback to raw text on error
-            }
-        } else {
-            console.warn('Marked.js or DOMPurify not loaded. Displaying raw text (potential Markdown not rendered).');
-            textBubble.innerHTML = text.replace(/\n/g, '<br>');
-        }
-    }
-
-    if (role === 'user') {
-        messageWrapper.appendChild(textBubble);
-        messageWrapper.appendChild(document.createTextNode(' ')); // Spacer
-        messageWrapper.appendChild(badgeSpan);
-    } else {
-        messageWrapper.appendChild(badgeSpan);
-        messageWrapper.appendChild(document.createTextNode(' ')); // Spacer
-        messageWrapper.appendChild(textBubble);
-    }
-    chatOutputArea.appendChild(messageWrapper);
-    chatOutputArea.scrollTop = chatOutputArea.scrollHeight;
-
-    return textBubble;
-}
-
-/**
- * Sends a message using the standard Fetch API, expecting a single JSON response.
- * This is used when streaming is disabled.
-*/
-function sendMessageFetch() {
-    console.log('Executing sendMessageFetch (non-streaming)');
-    const chatTextarea = document.getElementById('chat-textarea'); // Use ID added to textarea
-    if (!chatTextarea) {
-        console.error('Chat textarea not found');
-        window.streamControl.endStream();
-        return;
-    }
-    const messageText = chatTextarea.value.trim();
-    if (messageText === '') {
-        window.streamControl.endStream();
-        return;
-    }
-
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-    const url = window.chatSendUrl || '/chat/send';
-
-    appendMessageToChat(messageText, 'You', 'user');
-    chatTextarea.value = '';
-    chatTextarea.style.height = '38px';
-
-    // TODO: Add a loading indicator if desired
-
-    fetch(url, {
+function handleClearChatClick() {
+    fetch('/chat/clear', {
         method: 'POST',
         headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
             'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({ message: messageText })
+            'Accept': 'application/json'
+        }
     })
         .then(response => {
-            // TODO: Remove loading indicator
-            if (!response.ok) {
-                return response.json().catch(() => null).then(errorData => {
-                    const errorMessage = errorData?.message || errorData?.error || `Server error (${response.status})`;
-                    throw new Error(errorMessage);
-                });
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (data.reply) {
-                console.log('AI Persona:', data.personaName);
-                appendMessageToChat(data.reply, data.personaName, 'General Assistant');
-            } else if (data.error) {
-                console.error('Received error:', data.error);
-                appendMessageToChat(data.error, null, 'error');
+            if (response.ok) {
+                clearChatUI();
             } else {
-                console.error('Received unexpected data structure:', data);
-                appendMessageToChat('Received an unexpected response from the server.', null, 'error');
+                console.error('Failed to clear chat history on server');
             }
-            window.streamControl.endStream();
         })
         .catch(error => {
-            // TODO: Remove loading indicator
-            console.error('Fetch error:', error);
-            const chatOutputArea = document.getElementById('chat-output-area');
-            if (chatOutputArea && !chatOutputArea.querySelector('.chat-message.error:last-child')) { // Check if last message isn't already an error
-                appendMessageToChat(error.message || 'Error sending message. Please try again.', null, 'error');
-            }
-            window.streamControl.endStream();
+            console.error('Error clearing chat history:', error);
         });
 }
 
-/**
- * Sends a message using Server-Sent Events (EventSource) for streaming responses.
- * This is used when streaming is enabled.
- */
-function sendMessageStream() {
-    console.log('Executing sendMessageStream');
-    const chatTextarea = document.getElementById('chat-textarea'); // Use ID
-    if (!chatTextarea) {
-        console.error('Chat textarea not found');
-        window.streamControl.endStream();
-        return;
-    }
-    const messageText = chatTextarea.value.trim();
-    if (messageText === '') {
-        window.streamControl.endStream();
-        return;
-    }
+function clearChatUI() {
+    const chatOutputArea = document.getElementById('chat-output-area');
+    if (chatOutputArea) {
+        const messagesToRemove = chatOutputArea.querySelectorAll('.chat-message');
 
-    const baseUrl = window.chatSendUrl || '/chat/send';
-    const url = new URL(baseUrl, window.location.origin);
-    url.searchParams.append('message', messageText);
+        let messageRemoved = false;
+        messagesToRemove.forEach(messageElement => {
+            messageElement.remove();
+            messageRemoved = true;
+        });
 
-    appendMessageToChat(messageText, 'You', 'user');
-    chatTextarea.value = '';
-    chatTextarea.style.height = '38px';
-
-    const responseId = 'ai-response-' + Date.now();
-    let chatPersonaName = 'General Assistant';
-    let assistantBubbleContentElement = appendMessageToChat('...', chatPersonaName, 'assistant', responseId);
-    let fullResponseText = '';
-
-    if (!window.EventSource) {
-        console.error('EventSource not supported in this browser');
-        appendMessageToChat('Streaming not supported in your browser. Please try again with a modern browser.', 'System', 'error');
-        window.streamControl.endStream();
-        return;
-    }
-
-    console.log('Connecting to SSE endpoint:', url.toString());
-    const eventSource = new EventSource(url.toString());
-    let firstMessageReceived = false;
-
-    eventSource.onopen = function() {
-        console.log('SSE connection opened.');
-    };
-
-    eventSource.onopen = function(event) {
-        console.log('SSE connection opened.');
-        if (event.target.readyState !== 1) {
-            console.error('SSE connection failed to open properly');
-            eventSource.close();
-            window.streamControl.endStream(); // Add this
-            appendMessageToChat('Failed to establish connection. Please try again.', 'System', 'error');
+        const placeholder = chatOutputArea.querySelector('p.text-muted.small.text-center');
+        if (!placeholder && messageRemoved) {
+            const p = document.createElement('p');
+            p.className = 'text-muted small text-center mt-3';
+            p.textContent = 'Conversation will appear here...';
+            chatOutputArea.appendChild(p);
         }
-    };
+    }
+}
 
-    eventSource.addEventListener('persona', function(event) {
-        try {
-            const eventData = JSON.parse(event.data);
-            if (eventData.name) {
-                chatPersonaName = eventData.name;
-                const bubbleWrapper = document.getElementById(responseId);
-                if (bubbleWrapper) {
-                    const badgeSpan = bubbleWrapper.querySelector('.badge');
-                    if (badgeSpan) {
-                        badgeSpan.textContent = chatPersonaName;
-                    }
-                }
+async function getAllUserChats() {
+    console.log('getAllUserChats called - Fetching conversation list...');
+    const dropdownList = document.getElementById('conversation-list-dropdown');
+    if (!dropdownList) {
+        console.error('Dropdown list element (#conversation-list-dropdown) not found.');
+        return;
+    }
+
+    dropdownList.innerHTML = '<li><span class="dropdown-item text-muted"><div class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">Loading...</span></div> Loading...</span></li>';
+
+    try {
+        const response = await fetch('/chat/conversations', {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content
             }
-        } catch (e) {
-            console.error('Error parsing persona event data:', e);
-            eventSource.close();
-            window.streamControl.endStream();
-            appendMessageToChat('Error processing response. Please try again.', 'System', 'error');
-        }
-    });
+        });
 
-    eventSource.onmessage = function(event) {
-        const data = event.data;
-
-        if (data === '[DONE]') {
-            console.log('SSE stream finished signal received.');
-            eventSource.close(); // Close the connection
-            window.streamControl.endStream();
+        if (!response.ok) {
+            console.error('Failed to fetch conversations:', response.status, response.statusText);
+            let errorMsg = 'Error loading conversations.';
+            try { const errorData = await response.json(); errorMsg = errorData.error || errorMsg; } catch(e) {}
+            dropdownList.innerHTML = `<li><span class="dropdown-item text-danger">${escapeHtml(errorMsg)}</span></li>`;
             return;
         }
 
-        try {
-            const parsedData = JSON.parse(data);
+        const conversations = await response.json();
 
-            if (!firstMessageReceived && (parsedData.choices?.[0]?.delta?.content || parsedData.choices?.[0]?.message?.content)) {
-                firstMessageReceived = true;
-                window.streamControl.hideSpinner();
-            }
+        dropdownList.innerHTML = '';
 
+        if (conversations && conversations.length > 0) {
+            console.log(`Found ${conversations.length} conversations.`);
+            conversations.forEach(conversation => {
+                const listItem = document.createElement('li');
+                const link = document.createElement('a');
+                link.href = '#';
+                link.classList.add('dropdown-item');
+                link.textContent = conversation.display_title || `Chat (${conversation.uuid.substring(0, 8)})`;
+                link.dataset.conversationUuid = conversation.uuid;
 
-            const contentDelta = parsedData.choices?.[0]?.delta?.content;
-            const initialContent = parsedData.choices?.[0]?.message?.content;
+                link.onclick = function(event) {
+                    event.preventDefault();
+                    loadSelectedConversation(this.dataset.conversationUuid);
+                    const dropdownBtn = document.getElementById('load-chat-btn');
+                    const dropdownInstance = bootstrap.Dropdown.getInstance(dropdownBtn);
+                    if (dropdownInstance) { dropdownInstance.hide(); }
+                };
 
-            let textChunk = '';
-            if (contentDelta) {
-                textChunk = contentDelta;
-            } else if (initialContent && fullResponseText === '') {
-                textChunk = initialContent;
-            }
-
-            if (textChunk) {
-                fullResponseText += textChunk;
-
-                if (assistantBubbleContentElement && window.marked && window.DOMPurify) {
-                    try {
-                        const currentHtml = DOMPurify.sanitize(marked.parse(fullResponseText));
-                        assistantBubbleContentElement.innerHTML = currentHtml;
-                        const chatOutputArea = document.getElementById('chat-output-area');
-                        const isScrolledToBottom = chatOutputArea.scrollHeight - chatOutputArea.clientHeight <= chatOutputArea.scrollTop + 10;
-                        if (chatOutputArea && isScrolledToBottom) {
-                            chatOutputArea.scrollTop = chatOutputArea.scrollHeight;
-                        }
-                    } catch (e) {
-                        console.error("Error rendering intermediate Markdown:", e);
-                        assistantBubbleContentElement.textContent = fullResponseText;
-                    }
-                } else if (assistantBubbleContentElement) {
-                    assistantBubbleContentElement.textContent = fullResponseText;
-                    const chatOutputArea = document.getElementById('chat-output-area');
-                    if(chatOutputArea) chatOutputArea.scrollTop = chatOutputArea.scrollHeight;
-                }
-            }
-            else {
-                console.log("Received chunk without text content:", parsedData);
-            }
-
-        } catch (e) {
-            console.error('Error parsing SSE JSON data:', e);
-            console.error('Problematic data received:', data);
-            window.streamControl.endStream();
-            // Consider how to handle parsing errors - maybe display an error in chat?
-            // appendMessageToChat(`Error parsing message chunk.`, 'System', 'error');
-            // Depending on severity, you might want to close the connection:
-            // eventSource.close();
+                listItem.appendChild(link);
+                dropdownList.appendChild(listItem);
+            });
+        } else {
+            console.log('No conversations found.');
+            dropdownList.innerHTML = '<li><span class="dropdown-item text-muted">No saved conversations found.</span></li>';
         }
-    };
 
-    eventSource.onerror = function(err) {
-        console.error('EventSource failed:', err);
-        eventSource.close();
-        window.streamControl.endStream();
-        appendMessageToChat('Connection error or stream interrupted. Please try sending your message again.', 'System', 'error');
-
-        if (assistantBubbleContentElement && assistantBubbleContentElement.textContent === '...') {
-            const wrapperToRemove = document.getElementById(responseId);
-            if (wrapperToRemove) wrapperToRemove.remove();
-        }
-    };
+    } catch (error) {
+        console.error('Error fetching or processing conversations:', error);
+        dropdownList.innerHTML = '<li><span class="dropdown-item text-danger">Error loading list.</span></li>';
+    }
 }
 
-/**
- * Determines whether to call the streaming or non-streaming send function
- * based on the configuration passed from the backend via Blade.
- */
-function handleSendMessageClick() {
-    if (window.streamControl && window.streamControl.isActive()) {
-        console.log('Stream is already active, ignoring click');
+async function loadSelectedConversation(conversationUuid) {
+    console.log(`Load conversation requested for UUID: ${conversationUuid}`);
+
+    const chatOutputArea = document.getElementById('chat-output-area');
+    const spinner = document.getElementById('chat-loading-spinner');
+
+    if (!chatOutputArea) {
+        console.error('Chat output area (#chat-output-area) not found!');
+        return;
+    }
+    if (!conversationUuid) {
+        console.error('No conversation UUID provided to loadSelectedConversation.');
         return;
     }
 
-    window.streamControl.startStream();
+    clearChatUI();
 
-    if (window.appConfig && window.appConfig.streamingEnabled) {
-        sendMessageStream();
-    } else {
-        sendMessageFetch();
+    if (spinner) spinner.style.display = 'block';
+
+    try {
+        const response = await fetch(`/chat/conversations/${conversationUuid}`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content
+            }
+        });
+
+        if (spinner) spinner.style.display = 'none';
+
+        if (!response.ok) {
+            console.error('Failed to load conversation details:', response.status, response.statusText);
+            let errorMsg = 'Error loading conversation.';
+            try {
+                const errorData = await response.json();
+                errorMsg = errorData.error || errorData.message || errorMsg;
+            } catch(e) {
+                console.warn("Could not parse error response from backend.");
+            }
+            if (typeof appendMessageToChat === 'function') {
+                appendMessageToChat(errorMsg, 'System', 'error');
+            } else {
+                chatOutputArea.innerHTML += `<p class="text-danger">${escapeHtml(errorMsg)}</p>`;
+            }
+            return;
+        }
+
+        const messages = await response.json();
+
+        if (messages && Array.isArray(messages) && messages.length > 0) {
+            console.log(`Loading ${messages.length} messages into chat area.`);
+            messages.forEach(message => {
+                if (typeof appendMessageToChat === 'function') {
+                    appendMessageToChat(
+                        message.text || '',
+                        message.personaName || (message.role === 'user' ? 'You' : 'Assistant'),
+                        message.role || 'assistant'
+                    );
+                } else {
+                    console.error('appendMessageToChat function is not defined!');
+                    const p = document.createElement('p');
+                    p.textContent = `[${message.role || 'msg'}] ${message.text || ''}`;
+                    chatOutputArea.appendChild(p);
+                }
+            });
+            chatOutputArea.scrollTop = chatOutputArea.scrollHeight;
+            console.log('Conversation loaded successfully.');
+
+        } else if (messages && messages.length === 0) {
+            console.log('Conversation loaded but contained no messages.');
+            if (typeof appendMessageToChat === 'function') {
+                appendMessageToChat('This conversation is empty.', 'System', 'info');
+            } else {
+                chatOutputArea.innerHTML += `<p class="text-muted">Empty conversation.</p>`;
+            }
+        } else {
+            console.warn('Received empty or invalid message list for conversation.');
+            if (typeof appendMessageToChat === 'function') {
+                appendMessageToChat('Could not load messages for this conversation.', 'System', 'error');
+            } else {
+                chatOutputArea.innerHTML += `<p class="text-danger">Could not load messages.</p>`;
+            }
+        }
+
+    } catch (error) {
+        console.error('Error loading selected conversation:', error);
+        if (spinner) spinner.style.display = 'none';
+        if (typeof appendMessageToChat === 'function') {
+            appendMessageToChat(`Error loading conversation: ${error.message}`, 'System', 'error');
+        } else {
+            chatOutputArea.innerHTML += `<p class="text-danger">Error loading conversation: ${escapeHtml(error.message)}</p>`;
+        }
     }
+}
+
+function escapeHtml(unsafe) {
+    if (typeof unsafe !== 'string') return '';
+    return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }

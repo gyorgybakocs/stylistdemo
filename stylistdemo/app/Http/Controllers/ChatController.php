@@ -2,24 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessDeepSeekJob;
+use App\Models\ChatResponse;
+use App\Models\Conversation;
 use App\Services\DeepSeekChatService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Http\JsonResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-// use App\Models\User;
+use Illuminate\Support\Str;
 
 class ChatController extends Controller
 {
-    protected DeepSeekChatService $chatService;
-    /**
-     * @var mixed
-     */
-    private $chatPersonaName;
-
     /**
      * Inject the service via the constructor.
      * @param DeepSeekChatService $chatService
@@ -29,163 +26,236 @@ class ChatController extends Controller
         $this->chatService = $chatService;
     }
 
-    /**
-     * Public entry point called by the route.
-     * Handles request validation and dispatches to the appropriate handler based on config.
-     *
-     * @param Request $request
-     * @return StreamedResponse|JsonResponse
-     */
-    public function handleRequest(Request $request): StreamedResponse|JsonResponse
+    public function startAsyncChat(Request $request): JsonResponse
     {
-        $currentUser = Auth::user();
-        $this->chatPersonaName = config('personas.guest.name', 'Style Assistant');
-        if ($currentUser) {
-            $this->chatPersonaName = Session::get('chat_persona_name', 'General Assistant');
-        }
-        $userMessage = $request->isMethod('get') ? $request->query('message') : $request->input('message');
-        $validatedData = validator(['message' => $userMessage], [
-            'message' => 'required|string|max:4096',
-        ])->validate();
-        $userMessage = $validatedData['message'];
+        $validatedData = $request->validate([
+            'question' => 'required|string|max:4096',
+        ]);
 
-        $history = Session::get('chat_history', []);
+        $user = Auth::user();
+        $userId = null;
+        $guestToken = null;
+        $conversationId = null;
+        $personaKey = 'guest';
+        $channelIdentifier = null;
+        if (!$user) {
+            $guestToken = session()->get('guest_token');
+            if (!$guestToken) {
+                $guestToken = Str::uuid()->toString();
+                session()->put('guest_token', $guestToken);
+            }
+            $channelIdentifier = $guestToken;
+            Log::debug('[startAsyncChat] Guest user detected', ['guest_token' => $guestToken]);
 
-        // --- Decide based on configuration ---
-        $isStreamingEnabled = config('deepseek.streaming_enabled', false);
-
-        if ($isStreamingEnabled) {
-            \Log::debug('Dispatching to STREAMING handler');
-            return $this->executeStreamingRequest($userMessage, $history);
         } else {
-            \Log::debug('Dispatching to NON-STREAMING handler');
-            return $this->executeNonStreamingRequest($userMessage, $history);
+            $personaKey = session('chat_persona', 'default');
+            $userId = $user->id;
+            $channelIdentifier = $userId;
+            Log::debug('[startAsyncChat] Authenticated user detected', ['user_id' => $userId, 'session_persona_key' => $personaKey]);
+
+            $conversationId = $this->getActiveConversationId();
+            if ($conversationId === null) {
+                Log::error("[startAsyncChat] Could not get or create an active conversation.", ['user_id' => $userId]);
+                return response()->json(['error' => 'Failed to manage conversation state.'], 500);
+            }
+        }
+
+        $messageId = Str::uuid()->toString();
+
+        $isStreamingEnabled = Config::get('deepseek.streaming_enabled', false);
+        Log::debug('[startAsyncChat] Streaming enabled status', ['is_streaming' => $isStreamingEnabled]);
+
+        try {
+            ChatResponse::create([
+                'message_id' => $messageId,
+                'user_id' => $userId,
+                'guest_token' => $guestToken,
+                'conversation_id' => $conversationId,
+                'question' => $validatedData['question'],
+                'persona' => $personaKey,
+                'status' => 'pending',
+                'response' => null,
+                'error_message' => null
+            ]);
+
+            Log::info("[startAsyncChat] ChatResponse record created", ['message_id' => $messageId]);
+
+            ProcessDeepSeekJob::dispatch(
+                $messageId,
+                $validatedData['question'],
+                $isStreamingEnabled,
+                $personaKey,
+                $userId,
+                $guestToken,
+                $channelIdentifier
+            );
+
+            Log::info("[startAsyncChat] ProcessDeepSeekJob dispatched", ['message_id' => $messageId, 'channel_identifier' => $channelIdentifier]);
+
+            return response()->json(['message_id' => $messageId, 'channel_identifier' => $channelIdentifier], 202);
+
+        } catch (Exception $e) {
+            Log::error('[startAsyncChat] Failed to start async chat process', [
+                'message_id' => $messageId,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json(['error' => 'Failed to initiate asynchronous chat request.'], 500);
         }
     }
 
     /**
-     * Handles the request when streaming is ENABLED.
-     * Initiates the stream and returns a StreamedResponse.
-     *
-     * @param string $userMessage
-     * @param array $history
-     * @return StreamedResponse|JsonResponse Returns JsonResponse only on stream initiation error.
+     * Get the active conversation ID for the current authenticated user.
+     * Creates a new conversation if none exists in the session.
+     * Returns null if the user is not authenticated.
      */
-    private function executeStreamingRequest(string $userMessage, array $history): StreamedResponse|JsonResponse
+    private function getActiveConversationId(): ?int
     {
-        try {
-            $stream = $this->chatService->getChatCompletionStream($userMessage, $history);
+        if (!Auth::check()) {
+            return null;
+        }
 
-            if ($stream === null || !is_iterable($stream)) {
-                \Log::error('Failed to initiate AI stream or received non-iterable.', [
-                    'return_value' => $stream === null ? 'null' : gettype($stream)
-                ]);
-                return response()->json(['error' => 'Failed to initiate AI stream.'], 500);
+        $userId = Auth::id();
+        $conversationId = Session::get('active_conversation_id_' . $userId);
+
+        if ($conversationId) {
+            $conversationExists = Conversation::where('id', $conversationId)
+                ->where('user_id', $userId)
+                ->exists();
+            if ($conversationExists) {
+                Log::debug("[getActiveConversationId] Found active conversation in session.", ['conversation_id' => $conversationId, 'user_id' => $userId]);
+                return $conversationId;
+            } else {
+                Log::warning("[getActiveConversationId] Conversation ID from session not found or mismatch. Forgetting session.", ['session_conversation_id' => $conversationId, 'user_id' => $userId]);
+                Session::forget('active_conversation_id_' . $userId);
             }
+        }
 
-            $chatPersonaName = $this->chatPersonaName;
-            // Create and return a StreamedResponse
-            $response = new StreamedResponse(function() use ($stream, $userMessage, $chatPersonaName) {
-                if (ob_get_level() == 0) ob_start();
-                $aiResponseBuffer = '';
+        Log::info("[getActiveConversationId] No active conversation in session. Creating new one.", ['user_id' => $userId]);
+        try {
+            $newConversation = Conversation::create([
+                'user_id' => $userId,
+                'title' => null,
+            ]);
+            Session::put('active_conversation_id_' . $userId, $newConversation->id);
+            Log::info("[getActiveConversationId] New conversation created and set in session.", ['conversation_id' => $newConversation->id, 'user_id' => $userId]);
+            return $newConversation->id;
+        } catch (\Exception $e) {
+            Log::error("[getActiveConversationId] Failed to create new conversation.", ['user_id' => $userId, 'error' => $e->getMessage()]);
+            return null;
+        }
+    }
 
-                try {
-                    // --- SEND PERSONA NAME ---
-                    Log::debug('Sending persona event with name: ' . $chatPersonaName);
-                    echo "event: persona\n";
-                    echo "data: " . json_encode(['name' => $chatPersonaName]) . "\n\n";
-                    ob_flush();
-                    flush();
-                    // --- END SEND PERSONA NAME ---
+    public function clearChat(Request $request): JsonResponse
+    {
+        $userId = Auth::id();
+        $activeConversationId = 'active_conversation_id_' . $userId;
+        Session::remove($activeConversationId);
+        Log::debug("[clearChat] active_conversation_id removed.", ['active_conversation_id' => $activeConversationId]);
 
-                    // --- Stream the actual AI response chunks ---
-                    foreach ($stream as $chunk) {
-                        echo "data: " . $chunk . "\n\n";
+        return response()->json(['removed_conversation_id' => $activeConversationId], 200);
+    }
 
-                        $chunkData = json_decode($chunk, true);
-                        $contentDelta = data_get($chunkData, 'choices.0.delta.content');
-                        if ($contentDelta === null && $aiResponseBuffer === '') {
-                            $contentDelta = data_get($chunkData, 'choices.0.message.content');
-                        }
-                        if ($contentDelta !== null) {
-                            $aiResponseBuffer .= $contentDelta;
-                        }
+    public function getAllUserChats(): JsonResponse
+    {
+        $userId = Auth::id();
+        Log::debug("Fetching conversations for user.", ['user_id' => $userId]);
 
-                        ob_flush();
-                        flush();
-                    }
+        try {
+            $conversations = Conversation::where('user_id', $userId)
+                ->orderBy('updated_at', 'desc')
+                ->select(['id', 'uuid', 'title', 'updated_at'])
+                ->get();
 
-                    $this->updateHistory($userMessage, $aiResponseBuffer);
-
-                } catch (Exception $e) {
-                    \Log::error('Error during stream processing callback: ' . $e->getMessage(), ['exception_trace' => $e->getTraceAsString()]);
-                    try { echo "event: error\ndata: {\"message\": \"An error occurred during streaming.\"}\n\n"; ob_flush(); flush(); } catch (Exception $ex) {}
-                } finally {
-                    if (ob_get_level() > 0) ob_end_flush();
+            $conversations->transform(function ($conversation) {
+                if (empty($conversation->title)) {
+                    $firstMessage = $conversation->chatResponses()->orderBy('created_at', 'asc')->first();
+                    $conversation->display_title = $firstMessage
+                        ? Str::limit($firstMessage->question, 35)
+                        : 'Chat from ' . $conversation->updated_at->diffForHumans();
+                } else {
+                    $conversation->display_title = $conversation->title;
                 }
+                unset($conversation->title);
+                return $conversation;
             });
 
-            $response->headers->set('Content-Type', 'text/event-stream');
-            $response->headers->set('Cache-Control', 'no-cache');
-            $response->headers->set('Connection', 'keep-alive');
-            $response->headers->set('X-Accel-Buffering', 'no');
+            Log::info("Returning conversations for user.", ['user_id' => $userId, 'count' => $conversations->count()]);
+            return response()->json($conversations);
 
-            return $response;
-
-        } catch (Exception $e) {
-            \Log::error('Error initiating DeepSeek stream: ' . $e->getMessage(), ['exception_trace' => $e->getTraceAsString()]);
-            return response()->json(['error' => 'Failed to initiate AI stream due to server error.'], 500);
+        } catch (\Exception $e) {
+            Log::error("Error fetching conversations for user.", ['user_id' => $userId, 'error' => $e->getMessage()]);
+            return response()->json(['error' => 'Could not load conversation list.'], 500);
         }
     }
 
     /**
-     * Handles the request when streaming is DISABLED.
-     * Gets the full response and returns a JsonResponse.
+     * Load messages for a specific conversation.
+     * Uses Route Model Binding with UUID by default (based on Conversation model).
      *
-     * @param string $userMessage
-     * @param array $history
+     * @param Conversation $conversation The Conversation model instance resolved from the route parameter.
      * @return JsonResponse
      */
-    private function executeNonStreamingRequest(string $userMessage, array $history): JsonResponse
+    public function loadConversation(Conversation $conversation): JsonResponse
     {
+        if ($conversation->user_id !== Auth::id()) {
+            Log::warning("Unauthorized attempt to load conversation.", [
+                'conversation_uuid' => $conversation->uuid,
+                'conversation_id' => $conversation->id,
+                'requested_by_user_id' => Auth::id()
+            ]);
+            return response()->json(['error' => 'Access denied.'], 403);
+        }
+
+        Log::info("Loading conversation for user.", ['conversation_uuid' => $conversation->uuid, 'user_id' => Auth::id()]);
+
         try {
-            $aiResponse = $this->chatService->getChatCompletion($userMessage, $history);
-            $this->updateHistory($userMessage, data_get($aiResponse, 'reply'));
-            $aiResponse['personaName'] = $this->chatPersonaName;
-
-            return response()->json($aiResponse);
-
-        } catch (Exception $e) {
-            \Log::error('Error getting DeepSeek completion: ' . $e->getMessage(), ['exception_trace' => $e->getTraceAsString()]);
-            return response()->json(['error' => 'Failed to get AI response due to server error.'], 500);
+            $messages = $conversation->chatResponses()
+            ->orderBy('created_at', 'asc')
+                ->get();
+        } catch(\Exception $e) {
+            Log::error("Database error loading messages for conversation.", [
+                'conversation_uuid' => $conversation->uuid,
+                'error' => $e->getMessage()
+            ]);
+            return response()->json(['error' => 'Could not load messages.'], 500);
         }
-    }
 
+        $formattedMessages = [];
+        foreach ($messages as $msg) {
+            $personaName = Config::get("personas.{$msg->persona}.name", 'Assistant');
 
-    /**
-     * Helper method to update chat history in the session.
-     * Fetches current history from session right before updating.
-     *
-     * @param string $userMessage The user's message for this turn.
-     * @param string|null $aiReply The AI's reply content (or null/empty if none/error).
-     * @return void
-     */
-    protected function updateHistory(string $userMessage, ?string $aiReply): void
-    {
-        // Only update history if AI provided a non-empty, non-null reply
-        if (!empty(trim((string) $aiReply))) {
-            $sessionHistory = Session::get('chat_history', []);
-            $sessionHistory[] = ['role' => 'user', 'content' => $userMessage];
-            $sessionHistory[] = ['role' => 'assistant', 'content' => trim($aiReply)];
+            if (!empty($msg->question)) {
+                $formattedMessages[] = [
+                    'role' => 'user',
+                    'text' => $msg->question,
+                    'personaName' => Auth::user()->name ?? 'You',
+                    'timestamp' => $msg->created_at->toIso8601String(),
+                ];
+            }
 
-            // Optional: Limit history size logic can be added here
-            // ...
-
-            Session::put('chat_history', $sessionHistory);
-            \Log::debug('Chat history updated successfully in session.', ['history_size' => count($sessionHistory)]);
-        } else {
-            \Log::warning('AI reply was empty or null, history not updated for this exchange.');
+            if ($msg->status === 'completed' && !empty($msg->response)) {
+                $formattedMessages[] = [
+                    'role' => 'assistant',
+                    'text' => $msg->response,
+                    'personaName' => $personaName,
+                    'timestamp' => $msg->updated_at->toIso8601String(),
+                ];
+            }
+            elseif ($msg->status === 'error') {
+                $formattedMessages[] = [
+                    'role' => 'error',
+                    'text' => $msg->error_message ?? 'An error occurred processing this message.',
+                    'personaName' => 'System',
+                    'timestamp' => $msg->updated_at->toIso8601String(),
+                ];
+            }
         }
-    }
 
+        $sessionKey = 'active_conversation_id_' . Auth::id();
+        Session::put($sessionKey, $conversation->id);
+        Log::info("Active conversation set in session.", ['conversation_id' => $conversation->id, 'user_id' => Auth::id()]);
+
+        return response()->json($formattedMessages);
+    }
 }
