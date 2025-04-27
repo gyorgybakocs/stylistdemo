@@ -58,7 +58,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ../Janus/janus:/app/janus
+      - ../janus:/app/janus
 
 volumes:
   postgres-${IMG_POSTFIX}-data:
