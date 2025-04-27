@@ -1,10 +1,6 @@
 {{-- This component holds the input field and send button --}}
 {{-- Needs JS/AJAX or Livewire for actual message sending --}}
 <div class="chat-wrapper mb-3">
-    <div id="image-preview" class="mb-2" style="display: none; position: relative; width: 80px;">
-        <img id="preview-img" src="" class="img-thumbnail" style="width: 100%;">
-        <button type="button" id="remove-image" class="btn btn-sm btn-danger position-absolute top-0 end-0 p-0" style="border-radius: 50%; width: 24px; height: 24px;">×</button>
-    </div>
     <textarea id="chat-textarea"
               class="chat-textarea"
               rows="1"

@@ -20,13 +20,22 @@
     @endauth
 
     {{-- Main Content Area (Chat and Image Upload) --}}
-    <div class="row wtf">
-        <div class="col-lg-2">
+    <div class="row">
+        <div class="col-sm-1">
+
+        </div>
+        <div class="col-sm-2">
 
         </div>
         {{-- Chat Area --}}
-        <div class="col-lg-8">
+        <div class="col-sm-6">
             <x-chat.chat />
+        </div>
+        <div class="col-sm-2">
+            <div id="image-preview" class="mb-2" style="display: none; position: relative; width: 100%;">
+                <img id="preview-img" src="" class="img-thumbnail" style="width: 100%;">
+                <button type="button" id="remove-image" class="btn btn-sm btn-danger position-absolute top-0 end-0 p-0" style="border-radius: 50%; width: 24px; height: 24px;">×</button>
+            </div>
         </div>
     </div>
 

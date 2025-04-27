@@ -22,7 +22,7 @@
 <x-navigation />
 
 <main class="py-4 flex-grow-1">
-    <div class="container">
+    <div class="container-fluid">
         @if (session('status'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 {{ session('status') }}
