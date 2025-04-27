@@ -25,7 +25,7 @@ printf "\n====== BUILD Laravel, PG, NGINX containers ======\n"
 make ENV=dev build
 
 printf "\n====== UPDATE Laravel .env and log ======\n"
-cp stylistdemo/.env-dev stylistdemo/.env
+make ENV=dev laravel_init
 chown www-data:www-data stylistdemo/storage/logs/laravel.log
 
 printf "\n====== START containers ======\n"

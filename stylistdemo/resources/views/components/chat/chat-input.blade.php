@@ -21,8 +21,7 @@
 
     <input type="file" accept="image/*" id="image-input" style="display: none;">
 
-    <button class="chat-btn chat-btn-right" type="button"
-            onclick="handleSendMessageClickAsync()">
+    <button class="chat-btn chat-btn-right" type="button">
         <i class="bi bi-send"></i>
     </button>
 </div>

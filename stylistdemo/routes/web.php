@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ImageUploadController;
 use App\Http\Controllers\PersonaSettingsController;
 use App\Http\Controllers\StylistController;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +71,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/chat/conversations/', [ChatController::class, 'getAllUserChats'])->name('chat.getall');
 
     Route::get('/chat/conversations/{conversation:uuid}', [ChatController::class, 'loadConversation'])->name('conversations.load');
+
+    Route::post('/upload-image', [ImageUploadController::class, 'store'])->name('upload.image');
 
     // --- Routes for Admin Panel Actions (Backend logic required!) ---
 

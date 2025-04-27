@@ -17,6 +17,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 previewWrapper.style.display = 'block';
             };
             reader.readAsDataURL(file);
+
+            uploadImage(file);
         }
     });
 
@@ -25,4 +27,34 @@ document.addEventListener('DOMContentLoaded', function () {
         imageInput.value = '';
         previewWrapper.style.display = 'none';
     });
+
+    function uploadImage(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        fetch('/upload-image', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': token
+            },
+            body: formData
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Image uploaded successfully:', data.filename);
+                if (previewImg) {
+                    previewImg.dataset.filename = data.filename;
+                }
+            })
+            .catch(error => {
+                console.error('Error uploading image:', error);
+            });
+    }
 });
