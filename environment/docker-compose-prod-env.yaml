@@ -71,13 +71,13 @@ services:
       - MODEL_PATH=${JANUS_MODEL_PATH}
       - STORAGE_PATH=/app/storage
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [ gpu ]
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - driver: nvidia
+#              count: all
+#              capabilities: [ gpu ]
     networks:
       ${IMG_POSTFIX}_net_int:
         ipv4_address: ${JANUS_INTERNAL}
