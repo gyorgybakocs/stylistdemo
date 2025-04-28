@@ -53,24 +53,6 @@ services:
       ${IMG_POSTFIX}_net_int:
         ipv4_address: ${SOKETI_INTERNAL}
 
-  janus-${IMG_POSTFIX}:
-    image: ${JANUS_IMAGE}
-    container_name: ${JANUS_HOST}
-    restart: always
-    ports:
-      - ${JANUS_PORT}:5000
-    volumes:
-      - ../${IMG_PREFIX}/storage/app/private:/app/storage
-      - ../janus:/app/janus
-    environment:
-      - MODEL_PATH=${JANUS_MODEL_PATH}
-      - STORAGE_PATH=/app/storage
-      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
-    networks:
-      ${IMG_POSTFIX}_net_int:
-        ipv4_address: ${JANUS_INTERNAL}
-
-
 networks:
   ${IMG_POSTFIX}_net_int:
     driver: bridge

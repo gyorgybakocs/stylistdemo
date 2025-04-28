@@ -2,9 +2,9 @@ include environment/.env-${ENV}
 SHELL := /bin/bash
 .PHONY: init pre_build stop_containers remove_containers remove_volumes remove_images prune_builders clear build_postgres build_pgadmin build_laravel build_nginx build up upd down logs laravel_install laravel_migrate laravel_seed laravel_routes laravel_cache_clear
 # define some variables
-CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX} nginx-${IMG_POSTFIX} socketi-${IMG_POSTFIX} janus-${IMG_POSTFIX}
+CONTAINER_NAMES=postgres-db-${IMG_POSTFIX} pgadmin-${IMG_POSTFIX} laravel-${IMG_POSTFIX} nginx-${IMG_POSTFIX} socketi-${IMG_POSTFIX}
 VOLUME_NAMES=postgres-${IMG_POSTFIX}-data
-IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest ${IMG_PREFIX}-nginx-${IMG_POSTFIX}:latest ${IMG_PREFIX}-socketi-${IMG_POSTFIX}:latest ${IMG_PREFIX}-janus-${IMG_PREFIX}:latest
+IMAGE_NAMES=${IMG_PREFIX}-postgres-db-${IMG_POSTFIX}:latest ${IMG_PREFIX}-pgadmin-${IMG_POSTFIX}:latest ${IMG_PREFIX}-laravel-${IMG_POSTFIX}:latest ${IMG_PREFIX}-nginx-${IMG_POSTFIX}:latest ${IMG_PREFIX}-socketi-${IMG_POSTFIX}:latest
 NETWORK_NAME=environment_${IMG_POSTFIX}_net_int
 
 init:
@@ -36,10 +36,6 @@ ifeq ($(ENV),prod)
 	docker pull nginx:alpine
 	echo "FROM nginx:alpine" | docker build -t ${IMG_PREFIX}/nginx-${IMG_PREFIX}:latest -f - .
 endif
-
-	@echo "----------------- Creating PyTorch base image -------------------"
-	docker pull pytorch/pytorch:2.1.0-cuda12.1-cudnn8-runtime
-	echo "FROM pytorch/pytorch:2.1.0-cuda12.1-cudnn8-runtime" | docker build -t ${IMG_PREFIX}/janus-${IMG_PREFIX}:latest -f - .
 
 	@echo "All base images created successfully."
 
@@ -102,11 +98,8 @@ ifeq ($(ENV),prod)
 	@echo "----------------- Building NGINX image -------------------"
 	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build nginx-${IMG_POSTFIX} --no-cache
 endif
-build_janus:
-	@echo "----------------- Building Janus API image -------------------"
-	docker compose --progress plain --env-file environment/.env -f environment/docker-compose-build-${ENV}.yaml build janus-${IMG_POSTFIX} --no-cache
 
-build: build_postgres build_pgadmin build_laravel build_nginx build_socketi build_janus
+build: build_postgres build_pgadmin build_laravel build_nginx build_socketi
 
 #################################################################################################################
 ############################# RUN ONLY ONE TIMES WHEN YOU BUILD THE SYSTEM ######################################
@@ -191,15 +184,3 @@ laravel_cache_clear:
 	docker exec -it laravel-${IMG_POSTFIX} php artisan config:clear
 	docker exec -it laravel-${IMG_POSTFIX} php artisan view:clear
 	docker exec -it laravel-${IMG_POSTFIX} php artisan route:clear
-
-# Update dependencies
-janus_update_deps:
-	@echo "----------------- Updating Janus dependencies -------------------"
-	cd environment/docker/janus && \
-	pip freeze | grep -E 'flask|gunicorn|transformers|accelerate|sentencepiece|protobuf|safetensors|pillow|attrdict|einops|diffusers|timm|ftfy' > requirements.txt
-	@echo "Updated requirements.txt with latest dependency versions"
-
-# Install dependencies into current environment for testing
-janus_install_deps:
-	@echo "----------------- Installing Janus dependencies locally -------------------"
-	pip install -r environment/docker/janus/requirements.txt

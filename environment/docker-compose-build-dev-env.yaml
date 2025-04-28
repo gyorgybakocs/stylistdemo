@@ -47,19 +47,6 @@ services:
     env_file:
       - .env
 
-  janus-${IMG_POSTFIX}:
-    build:
-      context: .
-      dockerfile: docker/janus/Dockerfile
-      args:
-        IMG_PREFIX: ${IMG_PREFIX}
-    image: ${IMG_PREFIX}-janus-${IMG_POSTFIX}
-    container_name: janus-build
-    env_file:
-      - .env
-    volumes:
-      - ../janus:/app/janus
-
 volumes:
   postgres-${IMG_POSTFIX}-data:
     name: postgres-${IMG_POSTFIX}-data
