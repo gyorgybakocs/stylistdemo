@@ -94,6 +94,8 @@ class ProductFinderService
      */
     private function addTagsByName(array &$relevantTags, array &$addedTagIds, string $nameToSearch, string $tagType): void
     {
+        Log::debug("[ProductFinderService::addTagsByName] ----------------------------------------------------------->>>>> ", $relevantTags);
+
         $normalizedName = mb_strtolower(trim($nameToSearch), 'UTF-8');
         if (empty($normalizedName)) return;
 

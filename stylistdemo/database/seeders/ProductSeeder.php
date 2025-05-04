@@ -46,16 +46,22 @@ class ProductSeeder extends Seeder
         return $this->tagMap[$slug] ?? null;
     }
 
-    /** Map gender */
     private function mapGender(?string $genderString): string
     {
         if ($genderString === null) return 'unisex';
         $lowerGender = strtolower($genderString);
-        if (str_contains($lowerGender, 'ferfi') || str_contains($lowerGender, 'férfi') || str_contains($lowerGender, 'man') || str_contains($lowerGender, 'male')) return 'male';
-        if (str_contains($lowerGender, 'női') || str_contains($lowerGender, 'woman') || str_contains($lowerGender, 'female')) return 'female';
+
+        if (in_array(trim($lowerGender), ['no', 'nö', 'nő', 'woman', 'female']))
+        {
+            return 'female';
+        }
+        if (in_array(trim($lowerGender), ['férfi', 'ferfi', 'man', 'male']))
+        {
+            return 'male';
+        }
+
         return 'unisex';
     }
-
     /**
      * @return void
      */

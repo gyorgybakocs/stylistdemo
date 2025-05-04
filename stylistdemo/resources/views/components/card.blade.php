@@ -1,4 +1,4 @@
-<div class="card shadow-sm mb-4">
+<div class="card shadow-sm mb-4" {{ $attributes }}>
     <div class="card-header bg-light">
         <div class="d-flex justify-content-between align-items-center">
 

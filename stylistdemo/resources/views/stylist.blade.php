@@ -20,7 +20,7 @@
 
         </div>
         <div class="col-sm-2">
-            <x-card title="Recommendations">
+            <x-card title="Recommendations" id="recommendations-card">
                 <x-product-recommendations />
             </x-card>
         </div>
@@ -38,6 +38,42 @@
 </x-layout>
 
 <script>
+    window.addEventListener('load', function() {
+        const chatElement = document.getElementById('style-chat');
+        const recommendationsCard = document.getElementById('recommendations-card');
+        const recommendationsList = document.getElementById('recommendations-list');
+
+        if (chatElement && recommendationsCard && recommendationsList) {
+            function updateRecommendationsHeight() {
+                recommendationsCard.style.height = `${chatElement.offsetHeight}px`;
+
+                const cardHeader = recommendationsCard.querySelector('.card-header');
+                const cardBody = recommendationsCard.querySelector('.card-body');
+
+                if (cardHeader && cardBody) {
+                    const headerHeight = cardHeader.offsetHeight;
+                    const bodyPaddingTop = parseInt(window.getComputedStyle(cardBody).paddingTop);
+                    const bodyPaddingBottom = parseInt(window.getComputedStyle(cardBody).paddingBottom);
+                    const availableHeight = chatElement.offsetHeight - headerHeight - bodyPaddingTop - bodyPaddingBottom;
+                    recommendationsList.style.maxHeight = `${availableHeight}px`;
+                    recommendationsList.style.height = `${availableHeight}px`;
+                }
+            }
+
+            updateRecommendationsHeight();
+
+            const observer = new MutationObserver((mutations) => {
+                updateRecommendationsHeight();
+            });
+
+            observer.observe(chatElement, {
+                childList: true,
+                subtree: true,
+                attributes: true
+            });
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', function() {
         function clearChatOnLoad() {
             fetch('{{ route("chat.clear") }}', {
