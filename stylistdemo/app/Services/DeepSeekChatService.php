@@ -63,9 +63,7 @@ class DeepSeekChatService
                 }
             }
 
-            $requestBuilder = $requestBuilder->query($userMessage, 'user');
-
-            return $requestBuilder;
+            return $requestBuilder->query($userMessage, 'user');
 
         } catch (Exception $e) {
             Log::error('[DeepSeekChatService] Request builder exception', [
@@ -113,7 +111,7 @@ class DeepSeekChatService
         } catch (Exception $e) {
             Log::error('[DeepSeekChatService] Stream request initiation exception', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString() // Dev only
+                'trace' => $e->getTraceAsString()
             ]);
 
             return null;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Jobs\ProcessDeepSeekJob;
 use App\Models\ChatResponse;
 use App\Models\Conversation;
+use App\Models\PersonaSetting;
 use App\Services\DeepSeekChatService;
 use Exception;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class ChatController extends Controller
         $conversationId = null;
         $personaKey = 'guest';
         $channelIdentifier = null;
+        $userGender= null;
         if (!$user) {
             $guestToken = session()->get('guest_token');
             if (!$guestToken) {
@@ -58,6 +60,9 @@ class ChatController extends Controller
                 Log::error("[startAsyncChat] Could not get or create an active conversation.", ['user_id' => $userId]);
                 return response()->json(['error' => 'Failed to manage conversation state.'], 500);
             }
+
+            $userSettings = PersonaSetting::where('user_id', $user->id)->first();
+            $userGender = optional($userSettings)->gender;
         }
 
         $messageId = Str::uuid()->toString();
@@ -87,7 +92,8 @@ class ChatController extends Controller
                 $personaKey,
                 $userId,
                 $guestToken,
-                $channelIdentifier
+                $channelIdentifier,
+                $userGender
             );
 
             Log::info("[startAsyncChat] ProcessDeepSeekJob dispatched", ['message_id' => $messageId, 'channel_identifier' => $channelIdentifier]);

@@ -9,7 +9,7 @@ use Illuminate\Support\ServiceProvider;
 class DeepSeekServiceProvider extends ServiceProvider
 {
     /**
-     * Register services.
+     * @return void
      */
     public function register(): void
     {
@@ -23,7 +23,7 @@ class DeepSeekServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap services.
+     * @return void
      */
     public function boot(): void
     {

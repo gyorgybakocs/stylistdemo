@@ -32,6 +32,7 @@ class ChatResponse extends Model
         'persona',
         'status',
         'error_message',
+        'metadata',
     ];
 
     /**

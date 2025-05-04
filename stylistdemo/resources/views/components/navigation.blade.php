@@ -13,6 +13,9 @@
             <ul class="navbar-nav me-auto">
                 <x-nav-link route="home">Home</x-nav-link>
                 <x-nav-link route="stylist">Stylist App</x-nav-link>
+                @auth
+                    <x-nav-link route="wardrobe">virtual wardrobe</x-nav-link>
+                @endauth
             </ul>
 
             {{-- Auth links on the right --}}

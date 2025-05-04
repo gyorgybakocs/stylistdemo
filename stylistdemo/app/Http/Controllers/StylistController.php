@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\View\View;
@@ -24,7 +25,16 @@ class StylistController extends Controller
         ]);
     }
 
-    public function selectPersona(Request $request)
+    public function wardrobe(): View
+    {
+        $activePersonaKey = Session::get('chat_persona', 'default');
+
+        return view('wardrobe',  [
+            'activePersonaKey' => $activePersonaKey,
+        ]);
+    }
+
+    public function selectPersona(Request $request): RedirectResponse
     {
         $request->validate([
             'persona' => ['required', 'in:default,trendy,classic']

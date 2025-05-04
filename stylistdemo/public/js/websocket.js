@@ -190,6 +190,16 @@
                     console.error('Error: UI update function (handleChatMessageUpdateInternal) not found globally.');
                 }
             }
+            else if (messageData.event === 'product.recommendations' && messageData.channel === channelName) {
+                console.log('[WebSocket] Received product.recommendations event');
+                if (payload && payload.products && typeof window.handleProductRecommendations === 'function') {
+                    window.handleProductRecommendations(payload.products);
+                } else if (!payload || !payload.products) {
+                    console.error('[WebSocket] Payload or products missing for product.recommendations', messageData.data);
+                } else {
+                    console.error('[WebSocket] Error: Product recommendation handler function (handleProductRecommendations) not found globally.');
+                }
+            }
             else {
                 console.log('[WebSocket] Received unhandled event type:', messageData.event, 'on channel:', messageData.channel);
             }

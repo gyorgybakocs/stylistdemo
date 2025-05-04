@@ -2,32 +2,28 @@
     $currentKey = $activePersonaKey ?? 'default';
 @endphp
 <x-layout title="Stylist AI App">
-    {{-- Trigger Button for Admin Panel (Fixed Top Left) --}}
     @auth
-        {{-- This button uses fixed positioning to stay in the top-left corner --}}
-        {{-- The 'top' and 'left' values might need slight adjustment based on your navbar height --}}
-        <button class="admin-btn btn btn-outline-secondary btn-lg" {{-- Button style --}}
+        <button class="admin-btn btn btn-outline-secondary btn-lg"
                 type="button"
                 data-bs-toggle="offcanvas"
                 data-bs-target="#adminPanel"
                 aria-controls="adminPanel"
                 >
-            <i class="bi bi-sliders"></i> {{-- Icon only --}}
+            <i class="bi bi-sliders"></i>
         </button>
 
-        {{-- The Offcanvas Admin Panel Component itself MUST also be present --}}
         <x-admin-panel :activePersonaKey="$activePersonaKey"/>
     @endauth
 
-    {{-- Main Content Area (Chat and Image Upload) --}}
     <div class="row">
         <div class="col-sm-1">
 
         </div>
         <div class="col-sm-2">
-
+            <x-card title="Recommendations">
+                <x-product-recommendations />
+            </x-card>
         </div>
-        {{-- Chat Area --}}
         <div class="col-sm-6">
             <x-chat.chat />
         </div>
